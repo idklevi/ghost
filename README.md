@@ -14,6 +14,46 @@ It features **Interactive Real-World Scenarios** and **Quick Tests** that work 1
 
 ---
 
+## 🖼️ Screenshots
+
+### Website
+
+![Ghost HUD website on desktop, showing an objection and its counter-script](docs/screenshots/website-desktop.png)
+
+![Real-world scenarios on the website](docs/screenshots/website-scenarios.png)
+
+![Live session view with a leverage signal, using sample statements](docs/screenshots/website-live-session.png)
+
+<p>
+  <img src="docs/screenshots/website-mobile.png" width="260" alt="Ghost HUD website on mobile" />
+  <img src="docs/screenshots/website-mobile-cue.png" width="260" alt="Counter-script on the mobile website" />
+</p>
+
+### macOS app
+
+<p>
+  <img src="docs/screenshots/macos-standby.png" width="260" alt="Ghost HUD for macOS on standby" />
+  <img src="docs/screenshots/macos-objection.png" width="260" alt="Ghost HUD for macOS showing a budget objection" />
+  <img src="docs/screenshots/macos-details.png" width="260" alt="Next steps and rationale expanded in the macOS app" />
+  <img src="docs/screenshots/macos-scenarios.png" width="260" alt="Scenarios in the macOS app" />
+</p>
+
+---
+
+## 🍎 Download for macOS
+
+**[Download the latest Ghost HUD DMG](https://github.com/idklevi/ghost/releases/latest)** for Apple Silicon and Intel Macs on macOS 13 or later. Python and Node.js are not needed.
+
+1. Open the DMG and drag **Ghost HUD** to **Applications**.
+2. Open Ghost HUD. macOS blocks it the first time because the app is not signed with an Apple Developer ID or notarized.
+3. Open **System Settings > Privacy & Security**, scroll to the Ghost HUD message and click **Open Anyway**.
+
+Scenarios, quick triggers and typed statements work offline. For live transcription and Gemini advice, choose **Ghost HUD > Edit API Keys…** and add your own keys.
+
+To build the DMG yourself, run `npm ci`, then `npm run dist:mac`. The file is written to `dist/`.
+
+---
+
 ## 📁 Project Structure
 
 ```

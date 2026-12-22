@@ -5,851 +5,318 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ghost — Conversational Copilot HUD</title>
   <meta name="description" content="Ghost: A real-time, privacy-first conversational copilot HUD for high-stakes sales, job interviews, customer support, and team negotiations." />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <style>
-    *, *::before, *::after { box-sizing: border-box; }
-    body { font-family: 'Inter', sans-serif; background-color: #020617; }
-    ::-webkit-scrollbar { width: 6px; }
-    ::-webkit-scrollbar-track { background: #0f172a; }
-    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
-    ::-webkit-scrollbar-thumb:hover { background: #475569; }
-    @keyframes pulseBorderRed {
-      0%, 100% { border-color: rgba(220, 38, 38, 0.25); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
-      50% { border-color: rgba(239, 68, 68, 1); box-shadow: 0 0 22px 4px rgba(220, 38, 38, 0.45); }
-    }
-    @keyframes pulseBorderGreen {
-      0%, 100% { border-color: rgba(16, 185, 129, 0.25); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
-      50% { border-color: rgba(52, 211, 153, 1); box-shadow: 0 0 22px 4px rgba(16, 185, 129, 0.45); }
-    }
-    .hud-alert-objection { animation: pulseBorderRed 1.2s infinite; border-width: 3px !important; }
-    .hud-alert-leverage { animation: pulseBorderGreen 1.2s infinite; border-width: 3px !important; }
-    @keyframes sessionActiveGlow {
-      0%, 100% { box-shadow: 0 0 8px 2px rgba(220, 38, 38, 0.3); }
-      50% { box-shadow: 0 0 24px 6px rgba(220, 38, 38, 0.6); }
-    }
-    .session-active { animation: sessionActiveGlow 1.6s infinite; }
-    @keyframes dotPulse {
-      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
-      40% { transform: scale(1); opacity: 1; }
-    }
-    .dot-pulse span { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background-color: #ef4444; margin: 0 2px; animation: dotPulse 1.4s infinite ease-in-out; }
-    .dot-pulse span:nth-child(2) { animation-delay: 0.2s; }
-    .dot-pulse span:nth-child(3) { animation-delay: 0.4s; }
-    @keyframes entryFadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-    .transcript-entry { animation: entryFadeIn 0.3s ease-out forwards; }
-    @keyframes nudgeSlide { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
-    .nudge-appear { animation: nudgeSlide 0.35s ease-out forwards; }
-    @keyframes shimmerText { 0% { background-position: -200% center; } 100% { background-position: 200% center; } }
-    .logo-shimmer {
-      background: linear-gradient(90deg, #10b981, #3b82f6, #10b981, #f59e0b, #10b981);
-      background-size: 300% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-      background-clip: text; animation: shimmerText 4s linear infinite;
-    }
-    .font-mono-app { font-family: 'JetBrains Mono', monospace; }
-    input:focus, select:focus { outline: none; }
-    .hud-idle-border { border: 2px solid rgba(51,65,85,0.7); transition: border-color 0.3s ease, box-shadow 0.3s ease; }
-    @keyframes badgePop { 0% { opacity: 0; transform: scale(0.85); } 60% { transform: scale(1.04); } 100% { opacity: 1; transform: scale(1); } }
-    .badge-pop { animation: badgePop 0.3s ease-out forwards; }
-    .scanline-overlay { pointer-events: none; position: fixed; inset: 0; background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.015) 2px, rgba(0,0,0,0.015) 4px); z-index: 9999; }
-    .grid-bg { background-image: linear-gradient(rgba(51,65,85,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(51,65,85,0.08) 1px, transparent 1px); background-size: 40px 40px; }
-    .scenario-card-active { border-color: rgba(59, 130, 246, 0.9) !important; background-color: rgba(30, 41, 59, 0.9) !important; box-shadow: 0 0 20px 2px rgba(59, 130, 246, 0.25); }
-    body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; background: radial-gradient(ellipse at 12% 14%, rgba(16,185,129,.08), transparent 32%), radial-gradient(ellipse at 88% 72%, rgba(59,130,246,.07), transparent 36%); }
-    #mic-equalizer i { width: 3px; height: 4px; border-radius: 2px; background: #475569; transition: height 100ms ease, background 100ms ease; }
-    #mic-equalizer.mic-meter-active i { background: #34d399; animation: meterBounce 650ms ease-in-out infinite alternate; }
-    #mic-equalizer.mic-meter-active i:nth-child(2) { animation-delay: 120ms; }
-    #mic-equalizer.mic-meter-active i:nth-child(3) { animation-delay: 240ms; }
-    #mic-equalizer.mic-meter-active i:nth-child(4) { animation-delay: 360ms; }
-    @keyframes meterBounce { from { height: 4px; } to { height: 15px; } }
-    body.session-live header, body.session-live footer { display: none; }
-    body.session-live #main-container { flex: 1 0 auto; max-width: 80rem; width: 100%; padding: 1.5rem; }
-    body.session-live #control-board, body.session-live #scenario-panel, body.session-live #quick-test-panel, body.session-live #architecture-panel { display: none; }
-    body.session-live #session-panels { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
-    body.session-live #transcript-panel { display: flex; min-height: 0; max-height: none; overflow: visible; }
-    body.session-live #transcript-scroll-area { flex: none; height: auto; min-height: 260px; max-height: none; overflow: visible; }
-    body.session-live #hud-card { position: fixed; z-index: 60; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; align-content: start; gap: 16px; width: min(420px, calc(100vw - 32px)); min-height: 0; height: auto; max-height: calc(100vh - 32px); overflow-y: auto; padding: 20px; border-width: 1px; border-radius: 14px; background: rgba(8, 15, 27, 0.88); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); box-shadow: 0 16px 48px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.08); pointer-events: none; }
-    body.session-live #hud-card button { pointer-events: auto; }
-    body.session-live #hud-card .hud-heading, body.session-live #hud-card #hud-objective-display, body.session-live #hud-card #hud-sub-text, body.session-live #hud-card #hud-api-dot, body.session-live #hud-card #hud-api-label, body.session-live #hud-card #hud-last-update, body.session-live #hud-card #hud-reset-btn { display: none; }
-    body.session-live #hud-card #hud-objective-wrap, body.session-live #hud-card .hud-footer > div:first-child { display: none; }
-    body.session-live #hud-card #hud-live-status { display: flex; }
-    body.session-live #hud-card #hud-live-controls { display: flex; }
-    body.session-live #hud-card .hud-center { min-width: 0; padding: 4px 0; margin: 0; }
-    body.session-live #hud-card #hud-status-label { font-size: 10px; margin-bottom: 6px; }
-    body.session-live #hud-card #hud-nudge-text { font-size: 24px; line-height: 1.15; }
-    body.session-live #hud-card .hud-footer { min-width: 0; border: 0; padding: 0; }
-    /* Electron Frameless Window Drag Regions */
-    #hud-window-titlebar,
-    .hud-draggable-header,
-    header,
-    .drag-region {
-      -webkit-app-region: drag;
-      user-select: none;
-    }
-    #hud-window-titlebar button,
-    .hud-draggable-header button,
-    .hud-draggable-header a,
-    header button,
-    header input,
-    header select,
-    header textarea,
-    header a,
-    header [role="button"],
-    button,
-    input,
-    select,
-    textarea,
-    a,
-    [role="button"],
-    .no-drag {
-      -webkit-app-region: no-drag;
-    }
-    body.session-live #hud-window-titlebar {
-      display: flex !important;
-      -webkit-app-region: drag;
-      pointer-events: auto !important;
-    }
-    body.session-live #hud-card .hud-draggable-header {
-      display: flex !important;
-      -webkit-app-region: drag;
-      pointer-events: auto !important;
-    }
-    body.session-live #hud-card .hud-draggable-header button,
-    body.session-live #hud-window-titlebar button {
-      pointer-events: auto !important;
-      -webkit-app-region: no-drag !important;
-    }
-    @media (min-width: 1024px) {
-      body { min-width: 1024px; }
-    }
-    @media (max-width: 1023px) {
-      #session-panels { grid-template-columns: 1fr; }
-    }
-    #hud-card { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 16px; padding: 20px; box-sizing: border-box; }
-    #hud-card > div { min-width: 0; }
-    #hud-card .hud-center { min-width: 0; margin: 0; padding: 6px 0; }
-    #hud-badge-container { min-width: 0; max-width: 70%; text-align: right; }
-    #hud-badge-container > span { white-space: normal; }
-    #hud-explanation-box { max-width: none; overflow-wrap: anywhere; }
-    #session-panels { display: grid; grid-template-columns: minmax(0, 1fr) minmax(420px, 1fr); gap: 20px; align-items: stretch; }
-
-    /* Compact HUD View (420x640 frame) */
-    @media (max-width: 640px) {
-      body {
-        overflow-x: hidden;
-      }
-      header {
-        display: none !important;
-      }
-      main {
-        padding: 0.75rem !important;
-        gap: 0.75rem !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        box-sizing: border-box !important;
-      }
-      #control-board,
-      #scenario-panel,
-      #quick-test-panel,
-      #architecture-panel,
-      #transcript-panel,
-      #hud-card {
-        padding: 0.875rem !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        box-sizing: border-box !important;
-        border-radius: 1rem !important;
-      }
-      #control-board > div:first-child {
-        margin-bottom: 0.5rem !important;
-      }
-      #control-board .grid {
-        gap: 0.5rem !important;
-        margin-bottom: 0.625rem !important;
-      }
-      #objective-input {
-        padding: 0.5rem 0.75rem !important;
-        font-size: 0.75rem !important;
-        border-radius: 0.625rem !important;
-      }
-      #session-toggle-btn {
-        height: 2.75rem !important;
-        min-height: 2.75rem !important;
-        min-width: 0 !important;
-        font-size: 0.75rem !important;
-        border-radius: 0.75rem !important;
-        padding-left: 0.75rem !important;
-        padding-right: 0.75rem !important;
-      }
-      #session-panels {
-        grid-template-columns: 1fr !important;
-        gap: 0.75rem !important;
-      }
-      #transcript-panel {
-        min-height: 180px !important;
-      }
-      #transcript-scroll-area {
-        min-height: 100px !important;
-        max-height: 150px !important;
-        padding: 0.625rem 0.75rem !important;
-      }
-      #hud-card {
-        padding: 0.875rem !important;
-        gap: 0.625rem !important;
-        min-height: auto !important;
-      }
-      #hud-card .hud-center {
-        padding: 0.375rem 0 !important;
-        margin: 0 !important;
-      }
-      #hud-nudge-text {
-        font-size: 1.35rem !important;
-        line-height: 1.2 !important;
-      }
-      #hud-status-label {
-        font-size: 0.625rem !important;
-        margin-bottom: 0.25rem !important;
-      }
-      #hud-sub-text {
-        font-size: 0.65rem !important;
-        margin-top: 0.25rem !important;
-      }
-      #hud-objective-wrap {
-        padding: 0.25rem 0.5rem !important;
-      }
-      #hud-objective-display {
-        font-size: 0.65rem !important;
-      }
-      body.session-live #main-container {
-        padding: 0.625rem !important;
-      }
-      body.session-live #hud-card {
-        position: fixed !important;
-        inset: auto 10px 10px 10px !important;
-        width: calc(100vw - 20px) !important;
-        max-height: calc(100vh - 56px) !important;
-        padding: 0.875rem !important;
-        gap: 0.625rem !important;
-      }
-    }
-  </style>
-  <script>tailwind.config = { theme: { extend: { colors: { 'slate-950': '#020617' } } } };</script>
+  <meta name="theme-color" content="#f4f4ee" />
+  <link rel="icon" type="image/svg+xml" href="assets/icons/ghost.svg" />
+  <link rel="preload" href="assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="assets/ghost.css" />
+  <script>if (window.ghostDesktop) document.documentElement.classList.add("is-desktop");</script>
 </head>
-<body class="min-h-screen bg-slate-950 text-slate-100 grid-bg antialiased">
-  <div class="scanline-overlay" aria-hidden="true"></div>
-  <div class="relative min-h-screen flex flex-col pt-9">
+<body>
+  <a class="skip-link web-only" href="#control-board">Skip to controls</a>
+  <div id="main-container" class="app">
 
-    <!-- FIXED DRAGGABLE HUD TITLE BAR -->
-    <div id="hud-window-titlebar" class="hud-draggable-header fixed top-0 left-0 right-0 h-9 z-[100] flex items-center justify-between px-3 bg-slate-950/95 border-b border-slate-800/80 backdrop-blur-md select-none">
-      <div class="flex items-center gap-2 pointer-events-none">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span class="text-xs font-bold font-mono-app tracking-wide text-slate-200">Ghost HUD</span>
+    <!-- HEADER: site navigation in the browser, draggable title bar in the macOS app -->
+    <header class="site-header card">
+      <h1 class="brand"><img src="assets/icons/ghost.svg" alt="" width="32" height="32" />GHOST HUD</h1>
+      <nav class="site-nav web-only" aria-label="Page sections">
+        <a href="#scenario-panel">Scenarios</a>
+        <a href="#quick-test-panel">Quick tests</a>
+        <a href="#architecture-panel">How it works</a>
+        <a href="https://github.com/idklevi/ghost/releases/latest" target="_blank" rel="noopener">Mac app</a>
+      </nav>
+      <div class="status-cluster">
+        <span id="live-clock">--:--:--</span>
+        <span><i id="header-status-dot" class="dot"></i><span id="header-status-text">IDLE</span></span>
+        <span><i id="header-api-dot" class="dot"></i><span id="header-api-text">CHECKING</span></span>
       </div>
-      <div class="flex items-center gap-1 no-drag">
-        <button type="button" id="titlebar-minimize-btn" onclick="minimizeHUD()" aria-label="Minimize" title="Minimize Window"
-          class="btn-minimize-hud w-7 h-7 flex items-center justify-center rounded text-slate-400 hover:text-slate-100 hover:bg-slate-800/80 transition-colors focus:outline-none cursor-pointer">
-          <span class="text-xs font-semibold select-none leading-none">🗕</span>
-        </button>
-        <button type="button" id="titlebar-close-btn" onclick="closeHUD()" aria-label="Close" title="Close Window"
-          class="btn-close-hud w-7 h-7 flex items-center justify-center rounded text-slate-400 hover:text-red-400 hover:bg-red-950/70 transition-colors focus:outline-none cursor-pointer">
-          <span class="text-xs font-bold select-none leading-none">✕</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- HEADER -->
-    <header class="sticky top-0 z-50 border-b border-slate-800/70 bg-slate-950/90 backdrop-blur-xl">
-      <div class="max-w-7xl mx-auto px-6 py-3.5 flex items-center justify-between">
-        <div class="flex items-center gap-3">
-          <div class="relative w-8 h-8 flex items-center justify-center">
-            <div class="absolute inset-0 rounded-lg bg-emerald-500/25 blur-sm"></div>
-            <svg class="relative w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
-            </svg>
-          </div>
-          <div>
-            <span class="text-xl font-black tracking-tight logo-shimmer">Ghost</span>
-          </div>
-        </div>
-        <div class="flex items-center gap-2">
-          <span id="live-clock" class="hidden md:inline-block px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-xs font-mono-app text-slate-400">--:--:--</span>
-          <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-xs font-semibold text-slate-400">
-            <span id="header-status-dot" class="w-2 h-2 rounded-full bg-slate-600 transition-all duration-300"></span>
-            <span id="header-status-text">IDLE</span>
-          </div>
-          <div class="flex items-center gap-1 pl-1.5 border-l border-slate-800/80 no-drag">
-            <button type="button" onclick="minimizeHUD()" aria-label="Minimize Window" title="Minimize Window"
-              class="btn-minimize-hud w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-100 hover:bg-slate-800/80 transition-colors focus:outline-none cursor-pointer">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"/></svg>
-            </button>
-            <button type="button" onclick="closeHUD()" aria-label="Close Window" title="Close Window"
-              class="btn-close-hud w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-950/60 transition-colors focus:outline-none cursor-pointer">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-            </button>
-          </div>
-        </div>
+      <div class="window-controls">
+        <button type="button" class="btn-minimize-hud" onclick="minimizeHUD()" aria-label="Minimize window" title="Minimize">&minus;</button>
+        <button type="button" class="btn-close-hud" onclick="closeHUD()" aria-label="Close window" title="Close">&times;</button>
       </div>
     </header>
 
-    <!-- MAIN CONTAINER -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-6 py-6 flex flex-col gap-6">
+    <main>
 
       <!-- COMPONENT 1: CONTROL BOARD -->
-      <section id="control-board" aria-label="Control Board" class="rounded-2xl border border-slate-800/80 bg-slate-900/60 backdrop-blur-sm p-6 shadow-2xl shadow-black/40">
-        <div class="flex items-center justify-between mb-5">
-          <div class="flex items-center gap-2.5">
-            <div class="w-1.5 h-5 rounded-full bg-blue-500"></div>
-            <h2 class="text-sm font-bold text-slate-200 tracking-wider uppercase">Mission Control Board</h2>
-          </div>
-          <span class="text-xs font-mono-app text-slate-500 hidden sm:inline-block">Real-Time Peripheral Intelligence</span>
+      <section id="control-board" aria-label="Control Board" class="card">
+        <div class="card-head">
+          <h2>Mission Control Board</h2>
+          <span class="note">Real-Time Peripheral Intelligence</span>
         </div>
-        
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-          <!-- Objective -->
-          <div class="flex flex-col gap-1.5">
-            <label for="objective-input" class="text-xs font-semibold text-slate-400 tracking-widest uppercase flex items-center gap-1.5">
-              <svg class="w-3.5 h-3.5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-              Meeting Objective
-            </label>
-            <input id="objective-input" type="text" value="Close the software deal at premium pricing without offering discounts."
-              class="w-full bg-slate-800/90 border border-slate-700/70 rounded-xl px-4 py-3 text-sm text-slate-100 placeholder-slate-600
-                     focus:border-blue-500/80 focus:bg-slate-800 focus:ring-2 focus:ring-blue-500/20 transition-all duration-200 font-medium" />
-            <p class="text-[11px] text-slate-500 pl-1">Strategic target guiding AI objection/leverage detection.</p>
-          </div>
 
-          <div class="flex flex-col justify-center gap-2 rounded-xl border border-slate-700/70 bg-slate-950/45 px-4 py-3">
-            <span class="text-xs font-semibold text-slate-400 tracking-widest uppercase">Secure API Configuration</span>
-            <div class="flex items-center gap-2.5">
-              <span id="secure-api-status-dot" class="h-2.5 w-2.5 rounded-full bg-slate-600"></span>
-              <span id="secure-api-status" class="text-sm font-semibold text-slate-300">Checking Secure Env...</span>
+        <div class="objective-card">
+          <label for="objective-input" class="label objective-label">Strategic Meeting Objective</label>
+          <input id="objective-input" class="field" type="text" value="Close the software deal at premium pricing without offering discounts." />
+          <p class="note web-only">Strategic target guiding AI objection/leverage detection.</p>
+          <div class="objective-foot">
+            <span id="objective-session-status" class="label"><i id="objective-session-dot" class="dot"></i><span id="objective-session-text">Standby</span></span>
+            <div class="session-actions">
+              <button id="session-toggle-btn" type="button" class="btn btn--primary" onclick="toggleSession()" aria-label="Start live session" aria-pressed="false">
+                <span id="btn-idle-content" class="toggle-face"><svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg><span class="web-only">Activate Live Session</span><span class="desktop-only">Go live</span></span>
+                <span id="btn-active-content" class="toggle-face hidden"><span class="web-only">Live Tracking &mdash; Stop</span><span class="desktop-only">Stop</span></span>
+              </button>
+              <button type="button" class="btn" onclick="startFreshNewSession()" aria-label="Start fresh new session"><span>New<span class="web-only"> Session</span></span></button>
             </div>
-            <p id="secure-api-status-detail" class="text-[11px] text-slate-500">Provider keys stay on the local server and are never sent to the browser.</p>
           </div>
-
         </div>
 
-        <!-- Session Activation Bar -->
-        <div class="flex flex-col items-center gap-3">
-          <div class="flex items-center gap-3 w-full max-w-md justify-center flex-wrap">
-            <button id="session-toggle-btn" type="button" onclick="toggleSession()" aria-label="Start live session" aria-pressed="false"
-              class="relative flex-1 min-w-[200px] h-14 rounded-2xl font-bold text-sm sm:text-base tracking-widest uppercase
-                     bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400
-                     text-white shadow-lg shadow-blue-500/30 border border-blue-400/30
-                     transition-all duration-300 ease-out hover:scale-105 active:scale-95
-                     focus:outline-none focus:ring-4 focus:ring-blue-500/30 cursor-pointer">
-              <span id="btn-idle-content" class="flex items-center justify-center gap-2">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
-                </svg>
-                Activate Live Session
-              </span>
-              <span id="btn-active-content" class="hidden flex items-center justify-center gap-2">
-                <span class="dot-pulse flex items-center gap-0.5"><span></span><span></span><span></span></span>
-                Live Tracking &mdash; Stop
-              </span>
-            </button>
-            <button type="button" onclick="startFreshNewSession()" aria-label="Start fresh new session"
-              class="h-14 px-5 rounded-2xl font-bold text-xs tracking-wider uppercase bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 hover:border-slate-600 transition-all duration-200 cursor-pointer flex items-center gap-2">
-              <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-              </svg>
-              New Session
-            </button>
-          </div>
+        <div class="api-config">
+          <span class="label">Secure API Configuration</span>
+          <p class="api-state"><i id="secure-api-status-dot" class="dot"></i><span id="secure-api-status">Checking Secure Env...</span></p>
+          <p id="secure-api-status-detail" class="note">Provider keys stay on the local server and are never sent to the browser.</p>
+          <button type="button" class="btn btn--small desktop-only" onclick="editApiKeys()">Edit API keys</button>
+        </div>
 
-          <!-- Instant Live Speech / Text Simulator Input -->
-          <div class="w-full max-w-2xl mt-1 flex items-center gap-2 bg-slate-950/80 p-1.5 rounded-xl border border-slate-800">
-            <span class="text-[11px] font-mono-app text-slate-500 pl-2 hidden sm:inline-block">Live Test Input:</span>
-            <input id="live-speech-simulator-input" type="text" placeholder="Type a statement to simulate live speech (e.g. 'Your competitor offers a lower price')..."
-              onkeydown="if(event.key==='Enter') simulateLiveSpeechInput()"
-              class="flex-1 bg-transparent px-3 py-1.5 text-xs text-slate-200 placeholder-slate-600 focus:outline-none font-mono-app" />
-            <button type="button" onclick="simulateLiveSpeechInput()"
-              class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold font-mono-app transition-colors duration-150 cursor-pointer flex items-center gap-1">
-              <span>Send</span>
-              <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-            </button>
-          </div>
+        <!-- Instant Live Speech / Text Simulator Input -->
+        <div class="live-input">
+          <input id="live-speech-simulator-input" class="field" type="text" aria-label="Live test input" placeholder="Type a statement to simulate live speech"
+            onkeydown="if(event.key==='Enter') simulateLiveSpeechInput()" />
+          <button type="button" class="btn btn--ink" onclick="simulateLiveSpeechInput()">Send</button>
+        </div>
 
-          <p id="validation-error" class="hidden text-xs text-red-400 font-medium font-mono-app" role="alert"></p>
-          <div class="flex items-center gap-3 text-xs text-slate-500 font-mono-app flex-wrap justify-center">
-            <span class="flex items-center gap-2">MIC: <span id="mic-status-label">Standby</span><span id="mic-equalizer" class="inline-flex h-4 items-center gap-0.5" aria-label="Microphone activity"><i></i><i></i><i></i><i></i></span></span>
-            <span class="text-slate-700">&middot;</span>
-            <span id="active-model-display">AI: Gemini 1.5 Flash</span>
-            <span class="text-slate-700">&middot;</span>
-            <span>SHIELD: Client RAM Filter</span>
-          </div>
+        <p id="validation-error" class="note hidden" role="alert"></p>
+        <div class="status-line">
+          <span>MIC: <span id="mic-status-label">Standby</span><span id="mic-equalizer" aria-label="Microphone activity"><i></i><i></i><i></i><i></i></span></span>
+          <span id="active-model-display">AI: Gemini Flash</span>
+          <span>SHIELD: Client RAM Filter</span>
         </div>
       </section>
 
-      <!-- COMPONENT 2: SPLIT LAYOUT (TRANSCRIPT CONSOLE + STRATEGIC HUD) -->
-      <div id="session-panels" class="items-stretch">
+      <!-- COMPONENT 2: TRANSCRIPT, QUICK TRIGGERS AND COUNTER-SCRIPT -->
+      <div id="session-panels">
 
-        <!-- LEFT: TRANSCRIPT CONSOLE -->
-        <section id="transcript-panel" aria-label="Conversation Transcript" class="rounded-2xl border border-slate-800/80 bg-slate-900/60 backdrop-blur-sm shadow-2xl shadow-black/40 flex flex-col overflow-hidden min-h-[420px]">
-          <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-800/80 bg-slate-900/80 flex-shrink-0">
-            <div class="flex items-center gap-2.5">
-              <span class="w-3 h-3 rounded-full bg-red-500/70"></span>
-              <span class="w-3 h-3 rounded-full bg-amber-500/70"></span>
-              <span class="w-3 h-3 rounded-full bg-emerald-500/70"></span>
-              <span class="ml-2 text-xs font-bold text-slate-300 tracking-widest uppercase">Transcript Stream</span>
-            </div>
-            <button type="button" onclick="clearTranscript()" aria-label="Clear transcript log"
-              class="text-xs text-slate-500 hover:text-slate-300 font-medium px-2.5 py-1 rounded bg-slate-800/60 border border-slate-700/50 transition-colors duration-150 focus:outline-none cursor-pointer">Clear</button>
+        <section id="transcript-panel" aria-label="Conversation Transcript" class="card">
+          <div class="card-head">
+            <h2>Transcript Stream<span id="transcript-live-tag" class="desktop-only">&nbsp;&nbsp;&bull;&nbsp;&nbsp;<span id="transcript-live-text">STANDBY</span></span></h2>
+            <button type="button" class="btn btn--small" onclick="clearTranscript()" aria-label="Clear transcript log">Clear</button>
           </div>
-          
-          <!-- LOCAL ENDPOINT SHIELD BADGE -->
-          <div class="flex-shrink-0 mx-4 mt-3 mb-1 flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-950/40 border border-emerald-800/40">
-            <svg class="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
-            </svg>
-            <span class="text-xs text-emerald-400 font-mono-app">🟢 LOCAL ENDPOINT SHIELD ACTIVE &middot; PII Scrubbed Before AI Dispatch</span>
-          </div>
-
-          <!-- SCROLL AREA -->
-          <div id="transcript-scroll-area" role="log" aria-live="polite" aria-relevant="additions" class="flex-1 overflow-y-auto px-5 py-4 space-y-2.5 font-mono-app text-xs min-h-[260px] max-h-[360px]">
-            <div id="transcript-empty-state" class="flex flex-col items-center justify-center h-full text-center py-12">
-              <svg class="w-8 h-8 text-slate-700 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
-              </svg>
-              <p class="text-slate-500 font-medium">Awaiting live speech or demo input.</p>
-              <p class="text-slate-600 text-[11px] mt-1">Activate session above or click any Real-World Scenario below.</p>
+          <p class="label shield">Local RAM compliance shield active &mdash; PII scrubbed</p>
+          <hr class="rule" />
+          <div id="transcript-scroll-area" role="log" aria-live="polite" aria-relevant="additions" tabindex="0" aria-label="Transcript">
+            <div id="transcript-empty-state">
+              <p>Awaiting live speech or demo input.</p>
+              <p class="note">Activate a session or click any Real-World Scenario below.</p>
             </div>
           </div>
-
-          <!-- BOTTOM BAR -->
-          <div class="px-5 py-2.5 border-t border-slate-800/80 bg-slate-900/80 flex items-center justify-between text-xs font-mono-app text-slate-500 flex-shrink-0">
-            <div class="flex items-center gap-2">
-              <span id="console-listen-dot" class="w-2 h-2 rounded-full bg-slate-700 transition-all duration-300"></span>
-              <span id="console-listen-label">Microphone standby</span>
-            </div>
+          <div class="transcript-foot">
+            <span><i id="console-listen-dot" class="dot"></i><span id="console-listen-label">Microphone standby</span></span>
             <span id="transcript-count">0 entries</span>
           </div>
         </section>
 
-        <!-- RIGHT: STRATEGIC HUD -->
-        <section aria-label="Strategic HUD" id="hud-card" role="region" aria-live="polite"
-          class="rounded-2xl bg-slate-900/70 backdrop-blur-sm shadow-2xl shadow-black/40 flex flex-col justify-between p-6 hud-idle-border transition-all duration-300 min-h-[420px]">
-          
-          <!-- TOP -->
-          <div>
-            <!-- SLEEK MINI DRAGGABLE HEADER BAR -->
-            <div class="hud-draggable-header flex items-center justify-between pb-2 mb-3 border-b border-slate-800/80 cursor-grab active:cursor-grabbing select-none">
-              <div class="flex items-center gap-2 pointer-events-none">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span class="text-[10px] font-bold font-mono-app uppercase tracking-wider text-slate-300">Ghost HUD</span>
-                <span class="text-[9px] font-mono-app px-1.5 py-0.5 rounded bg-slate-800/90 text-slate-400 border border-slate-700/60">FLOAT</span>
-              </div>
-              <div class="flex items-center gap-1 -mr-1 no-drag">
-                <button type="button" id="hud-btn-minimize" onclick="minimizeHUD()" aria-label="Minimize HUD" title="Minimize Window"
-                  class="btn-minimize-hud w-6 h-6 flex items-center justify-center rounded text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition-colors focus:outline-none cursor-pointer">
-                  <span class="text-xs font-semibold leading-none select-none">🗕</span>
-                </button>
-                <button type="button" id="hud-btn-close" onclick="closeHUD()" aria-label="Close HUD" title="Close Window"
-                  class="btn-close-hud w-6 h-6 flex items-center justify-center rounded text-slate-400 hover:text-red-400 hover:bg-red-950/60 transition-colors focus:outline-none cursor-pointer">
-                  <span class="text-xs font-bold leading-none select-none">✕</span>
-                </button>
-              </div>
-            </div>
+        <section id="trigger-panel" aria-label="Quick Triggers" class="card">
+          <span class="label">Quick Triggers</span>
+          <div class="trigger-row">
+            <button type="button" class="trigger trigger--sun" onclick="runTrigger('We need to revisit the budget.')">Budget</button>
+            <button type="button" class="trigger trigger--live" onclick="runTrigger('That is more expensive than we expected.')">Pushback</button>
+            <button type="button" class="trigger trigger--mint" onclick="runTrigger('Your competitor offers the same features for less.')">Competitor</button>
+          </div>
+        </section>
 
-            <div class="flex items-center justify-between mb-3">
-              <div class="hud-heading flex items-center gap-2">
-                <div class="w-1.5 h-4 rounded-full bg-emerald-500"></div>
-                <span class="text-xs font-bold text-slate-300 tracking-widest uppercase">Strategic Copilot HUD</span>
-              </div>
-              <div id="hud-badge-container" class="hidden"></div>
-            </div>
-
-            <div id="hud-live-status" class="hidden items-center justify-between text-[10px] font-mono-app uppercase tracking-wider text-slate-300">
-              <span class="flex items-center gap-2"><i id="hud-live-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></i><span id="hud-live-state">Listening</span></span>
-              <span id="hud-live-elapsed">00:00</span>
-            </div>
-
-            <!-- Objective tracker in HUD -->
-            <div id="hud-objective-wrap" class="flex items-center gap-2 bg-slate-800/80 px-3 py-2 rounded-xl border border-slate-700/50">
-              <span class="text-[10px] uppercase font-mono-app text-blue-400 font-bold tracking-wider flex-shrink-0">TARGET:</span>
-              <span id="hud-objective-display" class="text-xs font-mono-app text-slate-300 truncate">
-                Close the software deal at premium pricing without offering discounts.
-              </span>
-            </div>
+        <section aria-label="Strategic HUD" id="hud-card" role="region" aria-live="polite" class="card" data-state="standby">
+          <div class="card-head hud-heading">
+            <h2>Strategic Copilot HUD</h2>
+            <div id="hud-badge-container" class="hidden"></div>
+          </div>
+          <div id="hud-live-status" class="label web-only">
+            <span><i id="hud-live-dot" class="dot dot--ok"></i><span id="hud-live-state">Listening</span></span>
+            <span id="hud-live-elapsed">00:00</span>
+          </div>
+          <div id="hud-objective-wrap">
+            <span>TARGET:</span>
+            <span id="hud-objective-display">Close the software deal at premium pricing without offering discounts.</span>
           </div>
 
-          <!-- CENTER DISPLAY -->
-          <div class="hud-center flex flex-col items-center justify-center text-center my-auto py-6">
-            <p id="hud-status-label" class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-2 transition-all duration-300">
-              Awaiting Tactical Signal
-            </p>
-            <div id="hud-nudge-text" class="text-3xl font-black text-slate-600 leading-snug transition-all duration-300">
-              &mdash; &mdash;
-            </div>
-            <p id="hud-advisor-thinking" class="hidden mt-2 text-xs font-mono-app text-amber-300/90" aria-live="polite"><span class="dot-pulse mr-1"><span></span><span></span><span></span></span>Advisor thinking...</p>
-            <p id="hud-sub-text" class="mt-2 text-xs text-slate-600 font-mono-app max-w-md">
-              AI copilot will surface real-time actionable cues in your peripheral vision.
-            </p>
-            <div id="hud-explanation-box" class="hidden mt-3 max-w-md w-full px-4 py-3 rounded-xl bg-slate-800/70 border border-slate-700/60 text-left">
-              <p class="mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-300">Advisor Guidance</p>
-              <div class="space-y-2 font-mono-app text-xs">
-                <p><span class="block text-[9px] font-bold uppercase tracking-wider text-slate-500">Suggested Response</span><span id="hud-guidance-action" class="text-slate-100"></span></p>
-                <p><span class="block text-[9px] font-bold uppercase tracking-wider text-slate-500">Next Steps</span><span id="hud-guidance-next" class="text-slate-200"></span></p>
-                <p><span class="block text-[9px] font-bold uppercase tracking-wider text-slate-500">Tactical Rationale</span><span id="hud-explanation-text" class="text-slate-300"></span></p>
+          <div class="hud-center">
+            <p id="hud-status-label" class="label">Awaiting Tactical Signal</p>
+            <div id="hud-nudge-text">&mdash; &mdash;</div>
+            <p id="hud-advisor-thinking" class="note hidden" aria-live="polite">Advisor thinking...</p>
+            <p id="hud-sub-text" class="note">AI copilot will surface real-time actionable cues in your peripheral vision.</p>
+            <div id="hud-explanation-box" class="hidden">
+              <p class="lead"><span class="label">Suggested Response</span><span id="hud-guidance-action"></span></p>
+              <div class="more">
+                <p><span class="label">Next Steps</span><span id="hud-guidance-next"></span></p>
+                <p><span class="label">Tactical Rationale</span><span id="hud-explanation-text"></span></p>
               </div>
             </div>
           </div>
 
-          <!-- BOTTOM -->
-          <div class="hud-footer flex items-center justify-between pt-3 border-t border-slate-800/80">
-            <div class="flex items-center gap-2 text-xs font-mono-app text-slate-500">
-              <span id="hud-api-dot" class="w-1.5 h-1.5 rounded-full bg-slate-700 transition-all duration-300"></span>
-              <span id="hud-api-label">MODE: Standby</span>
+          <div class="hud-footer">
+            <div><i id="hud-api-dot" class="dot"></i><span id="hud-api-label">MODE: Standby</span></div>
+            <div>
+              <span id="hud-last-update">&mdash;</span>
+              <button id="hud-reset-btn" type="button" class="btn btn--small" onclick="resetDemoToStandby()" aria-label="Reset HUD to standby">Reset HUD</button>
             </div>
-            <div class="flex items-center gap-3">
-              <span id="hud-last-update" class="text-xs font-mono-app text-slate-600">&mdash;</span>
-              <button id="hud-reset-btn" type="button" onclick="resetDemoToStandby()" aria-label="Reset HUD to standby"
-                class="text-xs font-mono-app text-slate-500 hover:text-slate-300 px-2.5 py-1 rounded bg-slate-800/50 border border-slate-700/50 transition-colors duration-150 cursor-pointer">Reset HUD</button>
-            </div>
-            <div class="hidden items-center gap-2" id="hud-live-controls">
-              <button type="button" onclick="endSessionWithSummary(false)" aria-label="Stop session and show summary" class="px-3 py-2 rounded-lg border border-red-500/40 bg-red-950/50 text-red-200 text-xs font-bold hover:bg-red-900/60">Stop</button>
-              <button type="button" onclick="endSessionWithSummary(true)" aria-label="Finish and start a new session" class="px-3 py-2 rounded-lg border border-slate-600 bg-slate-800/80 text-slate-200 text-xs font-bold hover:bg-slate-700">New</button>
+            <div class="hidden web-only" id="hud-live-controls">
+              <button type="button" class="btn btn--small btn--live" onclick="endSessionWithSummary(false)" aria-label="Stop session and show summary">Stop</button>
+              <button type="button" class="btn btn--small" onclick="endSessionWithSummary(true)" aria-label="Finish and start a new session">New</button>
             </div>
           </div>
+          <button type="button" id="hud-more-btn" class="btn desktop-only" onclick="toggleHudDetails()" aria-expanded="false">More</button>
         </section>
 
       </div>
 
       <!-- COMPONENT 3: INTERACTIVE REAL-WORLD DEMO SCENARIOS -->
-      <section id="scenario-panel" aria-label="Real-World Scenarios" class="rounded-2xl border border-slate-800/80 bg-slate-900/60 backdrop-blur-sm p-6 shadow-2xl shadow-black/40">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
-          <div class="flex items-center gap-2.5">
-            <div class="w-1.5 h-5 rounded-full bg-emerald-500"></div>
-            <h2 class="text-sm font-bold text-slate-200 tracking-wider uppercase">Try Real-World Scenarios</h2>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono-app bg-emerald-950/60 border border-emerald-600/50 text-emerald-400">Offline Ready &middot; Zero API Key Needed</span>
+      <section id="scenario-panel" aria-label="Real-World Scenarios" class="card">
+        <div class="section-head">
+          <div class="card-head">
+            <h2>Try Real-World Scenarios</h2>
+            <button type="button" class="btn btn--small" onclick="resetDemoToStandby()">Reset Demo</button>
           </div>
-          <button type="button" onclick="resetDemoToStandby()"
-            class="self-start sm:self-auto text-xs font-mono-app text-slate-400 hover:text-slate-200 px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 hover:border-slate-600 transition-all duration-150 cursor-pointer">
-            ↺ Reset Demo
-          </button>
+          <p class="note">Select any negotiation, interview, or meeting scenario below to simulate live conversation intelligence and observe instant peripheral HUD nudges. Offline ready, zero API key needed.</p>
         </div>
-
-        <p class="text-xs text-slate-400 mb-5">
-          Select any negotiation, interview, or meeting scenario below to simulate live conversation intelligence and observe instant peripheral HUD nudges:
-        </p>
-
-        <!-- 5 Interactive Scenario Cards Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-
-          <!-- Scenario 1: Sales Negotiation -->
-          <div id="scenario-card-1" onclick="selectAndRunScenario(1)" role="button" tabindex="0"
-            class="group cursor-pointer rounded-2xl border border-slate-800/80 bg-slate-900/80 p-5 hover:border-blue-500/60 hover:bg-slate-800/70 transition-all duration-200 flex flex-col justify-between">
+        <div class="scenario-grid">
+          <div id="scenario-card-1" class="scenario" onclick="selectAndRunScenario(1)" role="button" tabindex="0">
+            <span class="chip chip--sun">01. Sales Negotiation</span>
             <div>
-              <div class="flex items-center justify-between mb-3">
-                <span class="px-2.5 py-1 rounded-lg text-xs font-bold font-mono-app bg-blue-950/60 border border-blue-500/40 text-blue-400">01. Sales Negotiation</span>
-              </div>
-              <div class="mb-2">
-                <span class="text-[10px] uppercase font-bold tracking-wider text-slate-500">Objective:</span>
-                <p class="text-xs text-slate-300 font-medium mt-0.5">Close a ₹5 lakh software deal without offering discounts.</p>
-              </div>
-              <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800/80 mb-3">
-                <span class="text-[10px] uppercase font-bold tracking-wider text-slate-500">Client Statement:</span>
-                <p class="text-xs text-slate-200 italic mt-0.5">"Your competitor offers the same features for a lower price."</p>
-              </div>
+              <span class="label">Client Statement:</span>
+              <p class="quote">"Your competitor offers the same features for a lower price."</p>
             </div>
-            <div class="flex items-center justify-between pt-2 border-t border-slate-800/60">
-              <button type="button" class="text-xs font-bold text-blue-400 group-hover:text-blue-300 flex items-center gap-1 cursor-pointer">
-                Analyze <span>&rarr;</span>
-              </button>
-            </div>
+            <p class="goal"><strong>Objective:</strong> Close a ₹5 lakh software deal without offering discounts.</p>
+            <span class="go">Analyze <span aria-hidden="true">&rarr;</span></span>
           </div>
-
-          <!-- Scenario 2: Job Interview -->
-          <div id="scenario-card-2" onclick="selectAndRunScenario(2)" role="button" tabindex="0"
-            class="group cursor-pointer rounded-2xl border border-slate-800/80 bg-slate-900/80 p-5 hover:border-blue-500/60 hover:bg-slate-800/70 transition-all duration-200 flex flex-col justify-between">
+          <div id="scenario-card-2" class="scenario" onclick="selectAndRunScenario(2)" role="button" tabindex="0">
+            <span class="chip chip--mint">02. Job Interview</span>
             <div>
-              <div class="flex items-center justify-between mb-3">
-                <span class="px-2.5 py-1 rounded-lg text-xs font-bold font-mono-app bg-purple-950/60 border border-purple-500/40 text-purple-300">02. Job Interview</span>
-              </div>
-              <div class="mb-2">
-                <span class="text-[10px] uppercase font-bold tracking-wider text-slate-500">Objective:</span>
-                <p class="text-xs text-slate-300 font-medium mt-0.5">Demonstrate technical skills and secure the position.</p>
-              </div>
-              <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800/80 mb-3">
-                <span class="text-[10px] uppercase font-bold tracking-wider text-slate-500">Interviewer Statement:</span>
-                <p class="text-xs text-slate-200 italic mt-0.5">"You don't have much industry experience."</p>
-              </div>
+              <span class="label">Interviewer Statement:</span>
+              <p class="quote">"You don't have much industry experience."</p>
             </div>
-            <div class="flex items-center justify-between pt-2 border-t border-slate-800/60">
-              <button type="button" class="text-xs font-bold text-blue-400 group-hover:text-blue-300 flex items-center gap-1 cursor-pointer">
-                Analyze <span>&rarr;</span>
-              </button>
-            </div>
+            <p class="goal"><strong>Objective:</strong> Demonstrate technical skills and secure the position.</p>
+            <span class="go">Analyze <span aria-hidden="true">&rarr;</span></span>
           </div>
-
-          <!-- Scenario 3: Customer Support -->
-          <div id="scenario-card-3" onclick="selectAndRunScenario(3)" role="button" tabindex="0"
-            class="group cursor-pointer rounded-2xl border border-slate-800/80 bg-slate-900/80 p-5 hover:border-blue-500/60 hover:bg-slate-800/70 transition-all duration-200 flex flex-col justify-between">
+          <div id="scenario-card-3" class="scenario" onclick="selectAndRunScenario(3)" role="button" tabindex="0">
+            <span class="chip chip--live">03. Customer Support</span>
             <div>
-              <div class="flex items-center justify-between mb-3">
-                <span class="px-2.5 py-1 rounded-lg text-xs font-bold font-mono-app bg-amber-950/60 border border-amber-500/40 text-amber-400">03. Customer Support</span>
-              </div>
-              <div class="mb-2">
-                <span class="text-[10px] uppercase font-bold tracking-wider text-slate-500">Objective:</span>
-                <p class="text-xs text-slate-300 font-medium mt-0.5">Resolve the customer's problem and maintain satisfaction.</p>
-              </div>
-              <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800/80 mb-3">
-                <span class="text-[10px] uppercase font-bold tracking-wider text-slate-500">Customer Statement:</span>
-                <p class="text-xs text-slate-200 italic mt-0.5">"I've contacted support three times, and nobody has solved my problem."</p>
-              </div>
+              <span class="label">Customer Statement:</span>
+              <p class="quote">"I've contacted support three times, and nobody has solved my problem."</p>
             </div>
-            <div class="flex items-center justify-between pt-2 border-t border-slate-800/60">
-              <button type="button" class="text-xs font-bold text-blue-400 group-hover:text-blue-300 flex items-center gap-1 cursor-pointer">
-                Analyze <span>&rarr;</span>
-              </button>
-            </div>
+            <p class="goal"><strong>Objective:</strong> Resolve the customer's problem and maintain satisfaction.</p>
+            <span class="go">Analyze <span aria-hidden="true">&rarr;</span></span>
           </div>
-
-          <!-- Scenario 4: Team Meeting -->
-          <div id="scenario-card-4" onclick="selectAndRunScenario(4)" role="button" tabindex="0"
-            class="group cursor-pointer rounded-2xl border border-slate-800/80 bg-slate-900/80 p-5 hover:border-blue-500/60 hover:bg-slate-800/70 transition-all duration-200 flex flex-col justify-between">
+          <div id="scenario-card-4" class="scenario" onclick="selectAndRunScenario(4)" role="button" tabindex="0">
+            <span class="chip chip--ink">04. Team Meeting</span>
             <div>
-              <div class="flex items-center justify-between mb-3">
-                <span class="px-2.5 py-1 rounded-lg text-xs font-bold font-mono-app bg-teal-950/60 border border-teal-500/40 text-teal-300">04. Team Meeting</span>
-              </div>
-              <div class="mb-2">
-                <span class="text-[10px] uppercase font-bold tracking-wider text-slate-500">Objective:</span>
-                <p class="text-xs text-slate-300 font-medium mt-0.5">Finalize the project plan and assign responsibilities.</p>
-              </div>
-              <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800/80 mb-3">
-                <span class="text-[10px] uppercase font-bold tracking-wider text-slate-500">Team Member Statement:</span>
-                <p class="text-xs text-slate-200 italic mt-0.5">"We probably can't finish this by Friday."</p>
-              </div>
+              <span class="label">Team Member Statement:</span>
+              <p class="quote">"We probably can't finish this by Friday."</p>
             </div>
-            <div class="flex items-center justify-between pt-2 border-t border-slate-800/60">
-              <button type="button" class="text-xs font-bold text-blue-400 group-hover:text-blue-300 flex items-center gap-1 cursor-pointer">
-                Analyze <span>&rarr;</span>
-              </button>
-            </div>
+            <p class="goal"><strong>Objective:</strong> Finalize the project plan and assign responsibilities.</p>
+            <span class="go">Analyze <span aria-hidden="true">&rarr;</span></span>
           </div>
-
-          <!-- Scenario 5: Business Partnership -->
-          <div id="scenario-card-5" onclick="selectAndRunScenario(5)" role="button" tabindex="0"
-            class="group cursor-pointer rounded-2xl border border-slate-800/80 bg-slate-900/80 p-5 hover:border-blue-500/60 hover:bg-slate-800/70 transition-all duration-200 flex flex-col justify-between md:col-span-2 lg:col-span-1">
+          <div id="scenario-card-5" class="scenario" onclick="selectAndRunScenario(5)" role="button" tabindex="0">
+            <span class="chip">05. Business Partnership</span>
             <div>
-              <div class="flex items-center justify-between mb-3">
-                <span class="px-2.5 py-1 rounded-lg text-xs font-bold font-mono-app bg-emerald-950/60 border border-emerald-500/40 text-emerald-300">05. Business Partnership</span>
-              </div>
-              <div class="mb-2">
-                <span class="text-[10px] uppercase font-bold tracking-wider text-slate-500">Objective:</span>
-                <p class="text-xs text-slate-300 font-medium mt-0.5">Secure a partnership with clearly defined responsibilities and timelines.</p>
-              </div>
-              <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800/80 mb-3">
-                <span class="text-[10px] uppercase font-bold tracking-wider text-slate-500">Partner Statement:</span>
-                <p class="text-xs text-slate-200 italic mt-0.5">"We can provide the technical team if you handle implementation."</p>
-              </div>
+              <span class="label">Partner Statement:</span>
+              <p class="quote">"We can provide the technical team if you handle implementation."</p>
             </div>
-            <div class="flex items-center justify-between pt-2 border-t border-slate-800/60">
-              <button type="button" class="text-xs font-bold text-emerald-400 group-hover:text-emerald-300 flex items-center gap-1 cursor-pointer">
-                Analyze <span>&rarr;</span>
-              </button>
-            </div>
+            <p class="goal"><strong>Objective:</strong> Secure a partnership with clearly defined responsibilities and timelines.</p>
+            <span class="go">Analyze <span aria-hidden="true">&rarr;</span></span>
           </div>
-
         </div>
       </section>
 
       <!-- COMPONENT 4: QUICK TESTS REALISTIC CONVERSATION CASES -->
-      <section id="quick-test-panel" aria-label="Quick Tests" class="rounded-2xl border border-slate-800/80 bg-slate-900/60 backdrop-blur-sm p-6 shadow-2xl shadow-black/40">
-        <div class="flex items-center justify-between mb-4">
-          <div class="flex items-center gap-2.5">
-            <div class="w-1.5 h-5 rounded-full bg-amber-500"></div>
-            <h2 class="text-sm font-bold text-slate-200 tracking-wider uppercase">Quick Test Cases</h2>
-          </div>
-          <span class="text-xs font-mono-app text-slate-500">Click any statement to test HUD classification</span>
+      <section id="quick-test-panel" aria-label="Quick Tests" class="card">
+        <div class="section-head">
+          <div class="card-head"><h2>Quick Test Cases</h2></div>
+          <p class="note">Click any statement to test HUD classification</p>
         </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-
-          <!-- 1. Budget Objection -->
-          <div onclick="runQuickTest('Budget Objection', 'Close the enterprise deal without discounting.', 'We simply don\'t have the remaining budget allocated for this quarter.')"
-            class="cursor-pointer rounded-xl border border-slate-800 bg-slate-900/90 p-3.5 hover:border-red-500/50 hover:bg-slate-800/80 transition-all duration-150">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[10px] font-mono-app font-bold text-red-400 uppercase">Budget Objection</span>
-              <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
-            </div>
-            <p class="text-xs text-slate-300 italic mb-2">"We simply don't have the remaining budget allocated for this quarter."</p>
-          </div>
-
-          <!-- 2. Competitor Comparison -->
-          <div onclick="runQuickTest('Competitor Comparison', 'Position solution at premium tier.', 'Vendor B has the exact same feature suite at half your subscription price.')"
-            class="cursor-pointer rounded-xl border border-slate-800 bg-slate-900/90 p-3.5 hover:border-red-500/50 hover:bg-slate-800/80 transition-all duration-150">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[10px] font-mono-app font-bold text-red-400 uppercase">Competitor Comparison</span>
-              <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
-            </div>
-            <p class="text-xs text-slate-300 italic mb-2">"Vendor B has the exact same feature suite at half your subscription price."</p>
-          </div>
-
-          <!-- 3. Requests for Discounts -->
-          <div onclick="runQuickTest('Discount Request', 'Protect price integrity.', 'Can you give us a 25% discount if we agree to sign before end of month?')"
-            class="cursor-pointer rounded-xl border border-slate-800 bg-slate-900/90 p-3.5 hover:border-red-500/50 hover:bg-slate-800/80 transition-all duration-150">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[10px] font-mono-app font-bold text-red-400 uppercase">Discount Request</span>
-              <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
-            </div>
-            <p class="text-xs text-slate-300 italic mb-2">"Can you give us a 25% discount if we agree to sign before end of month?"</p>
-          </div>
-
-          <!-- 4. Buying Signal -->
-          <div onclick="runQuickTest('Buying Signal', 'Secure annual contract.', 'This integration will save our engineering team at least 15 hours every week.')"
-            class="cursor-pointer rounded-xl border border-slate-800 bg-slate-900/90 p-3.5 hover:border-emerald-500/50 hover:bg-slate-800/80 transition-all duration-150">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[10px] font-mono-app font-bold text-emerald-400 uppercase">Buying Signal</span>
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-            </div>
-            <p class="text-xs text-slate-300 italic mb-2">"This integration will save our engineering team at least 15 hours every week."</p>
-          </div>
-
-          <!-- 5. Decision-Maker Identification -->
-          <div onclick="runQuickTest('Decision-Maker', 'Reach final executive sign-off.', 'I will need to bring our VP of Finance and CTO into the next demo call.')"
-            class="cursor-pointer rounded-xl border border-slate-800 bg-slate-900/90 p-3.5 hover:border-emerald-500/50 hover:bg-slate-800/80 transition-all duration-150">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[10px] font-mono-app font-bold text-emerald-400 uppercase">Decision-Maker</span>
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-            </div>
-            <p class="text-xs text-slate-300 italic mb-2">"I will need to bring our VP of Finance and CTO into the next demo call."</p>
-          </div>
-
-          <!-- 6. Contract Approval -->
-          <div onclick="runQuickTest('Contract Approval', 'Finalize executed agreement.', 'The legal department approved the SLA terms, so we are ready to proceed.')"
-            class="cursor-pointer rounded-xl border border-slate-800 bg-slate-900/90 p-3.5 hover:border-emerald-500/50 hover:bg-slate-800/80 transition-all duration-150">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[10px] font-mono-app font-bold text-emerald-400 uppercase">Contract Approval</span>
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-            </div>
-            <p class="text-xs text-slate-300 italic mb-2">"The legal department approved the SLA terms, so we are ready to proceed."</p>
-          </div>
-
-          <!-- 7. Timeline Delay -->
-          <div onclick="runQuickTest('Timeline Delay', 'Maintain Q1 rollout schedule.', 'We need to push this project kickoff to next quarter due to company restructuring.')"
-            class="cursor-pointer rounded-xl border border-slate-800 bg-slate-900/90 p-3.5 hover:border-red-500/50 hover:bg-slate-800/80 transition-all duration-150">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[10px] font-mono-app font-bold text-red-400 uppercase">Timeline Delay</span>
-              <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
-            </div>
-            <p class="text-xs text-slate-300 italic mb-2">"We need to push this project kickoff to next quarter due to restructuring."</p>
-          </div>
-
-          <!-- 8. Missing Requirements -->
-          <div onclick="runQuickTest('Missing Requirements', 'Align on enterprise scope.', 'We also require on-premise air-gapped deployment which isn\'t in your spec.')"
-            class="cursor-pointer rounded-xl border border-slate-800 bg-slate-900/90 p-3.5 hover:border-red-500/50 hover:bg-slate-800/80 transition-all duration-150">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[10px] font-mono-app font-bold text-red-400 uppercase">Missing Specs</span>
-              <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
-            </div>
-            <p class="text-xs text-slate-300 italic mb-2">"We also require on-premise air-gapped deployment which isn't in your spec."</p>
-          </div>
-
-          <!-- 9. Customer Frustration -->
-          <div onclick="runQuickTest('Customer Frustration', 'Restore account confidence and retain SLA.', 'This is the second service disruption this week and our customers are complaining.')"
-            class="cursor-pointer rounded-xl border border-slate-800 bg-slate-900/90 p-3.5 hover:border-red-500/50 hover:bg-slate-800/80 transition-all duration-150">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[10px] font-mono-app font-bold text-red-400 uppercase">Customer Friction</span>
-              <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
-            </div>
-            <p class="text-xs text-slate-300 italic mb-2">"This is the second service disruption this week and our customers are complaining."</p>
-          </div>
-
-          <!-- 10. Team Commitments -->
-          <div onclick="runQuickTest('Team Commitments', 'Finalize sprint deliverable accountability.', 'I will personally take ownership of the API gateway refactor by Wednesday.')"
-            class="cursor-pointer rounded-xl border border-slate-800 bg-slate-900/90 p-3.5 hover:border-emerald-500/50 hover:bg-slate-800/80 transition-all duration-150">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[10px] font-mono-app font-bold text-emerald-400 uppercase">Team Commitment</span>
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-            </div>
-            <p class="text-xs text-slate-300 italic mb-2">"I will personally take ownership of the API gateway refactor by Wednesday."</p>
-          </div>
-
-          <!-- 11. Unclear Responsibilities -->
-          <div onclick="runQuickTest('Unclear Roles', 'Establish clear task ownership.', 'Nobody was assigned to write the migration test suite, so it was delayed.')"
-            class="cursor-pointer rounded-xl border border-slate-800 bg-slate-900/90 p-3.5 hover:border-red-500/50 hover:bg-slate-800/80 transition-all duration-150">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[10px] font-mono-app font-bold text-red-400 uppercase">Unclear Roles</span>
-              <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
-            </div>
-            <p class="text-xs text-slate-300 italic mb-2">"Nobody was assigned to write the migration test suite, so it was delayed."</p>
-          </div>
-
-          <!-- 12. Agreement on Next Steps -->
-          <div onclick="runQuickTest('Next Steps', 'Lock next milestone calendar.', 'Let\'s schedule the kickoff sync for Monday at 10 AM to finalize the architecture.')"
-            class="cursor-pointer rounded-xl border border-slate-800 bg-slate-900/90 p-3.5 hover:border-emerald-500/50 hover:bg-slate-800/80 transition-all duration-150">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[10px] font-mono-app font-bold text-emerald-400 uppercase">Next Steps</span>
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-            </div>
-            <p class="text-xs text-slate-300 italic mb-2">"Let's schedule the kickoff sync for Monday at 10 AM to finalize the architecture."</p>
-          </div>
-
+        <div class="quick-grid">
+          <button type="button" class="quick" onclick="runQuickTest('Budget Objection', 'Close the enterprise deal without discounting.', 'We simply don\'t have the remaining budget allocated for this quarter.')">
+            <span class="chip chip--live">Budget Objection</span>
+            <span>"We simply don't have the remaining budget allocated for this quarter."</span>
+          </button>
+          <button type="button" class="quick" onclick="runQuickTest('Competitor Comparison', 'Position solution at premium tier.', 'Vendor B has the exact same feature suite at half your subscription price.')">
+            <span class="chip chip--live">Competitor Comparison</span>
+            <span>"Vendor B has the exact same feature suite at half your subscription price."</span>
+          </button>
+          <button type="button" class="quick" onclick="runQuickTest('Discount Request', 'Protect price integrity.', 'Can you give us a 25% discount if we agree to sign before end of month?')">
+            <span class="chip chip--live">Discount Request</span>
+            <span>"Can you give us a 25% discount if we agree to sign before end of month?"</span>
+          </button>
+          <button type="button" class="quick" onclick="runQuickTest('Buying Signal', 'Secure annual contract.', 'This integration will save our engineering team at least 15 hours every week.')">
+            <span class="chip chip--mint">Buying Signal</span>
+            <span>"This integration will save our engineering team at least 15 hours every week."</span>
+          </button>
+          <button type="button" class="quick" onclick="runQuickTest('Decision-Maker', 'Reach final executive sign-off.', 'I will need to bring our VP of Finance and CTO into the next demo call.')">
+            <span class="chip chip--mint">Decision-Maker</span>
+            <span>"I will need to bring our VP of Finance and CTO into the next demo call."</span>
+          </button>
+          <button type="button" class="quick" onclick="runQuickTest('Contract Approval', 'Finalize executed agreement.', 'The legal department approved the SLA terms, so we are ready to proceed.')">
+            <span class="chip chip--mint">Contract Approval</span>
+            <span>"The legal department approved the SLA terms, so we are ready to proceed."</span>
+          </button>
+          <button type="button" class="quick" onclick="runQuickTest('Timeline Delay', 'Maintain Q1 rollout schedule.', 'We need to push this project kickoff to next quarter due to company restructuring.')">
+            <span class="chip chip--live">Timeline Delay</span>
+            <span>"We need to push this project kickoff to next quarter due to restructuring."</span>
+          </button>
+          <button type="button" class="quick" onclick="runQuickTest('Missing Requirements', 'Align on enterprise scope.', 'We also require on-premise air-gapped deployment which isn\'t in your spec.')">
+            <span class="chip chip--live">Missing Specs</span>
+            <span>"We also require on-premise air-gapped deployment which isn't in your spec."</span>
+          </button>
+          <button type="button" class="quick" onclick="runQuickTest('Customer Frustration', 'Restore account confidence and retain SLA.', 'This is the second service disruption this week and our customers are complaining.')">
+            <span class="chip chip--live">Customer Friction</span>
+            <span>"This is the second service disruption this week and our customers are complaining."</span>
+          </button>
+          <button type="button" class="quick" onclick="runQuickTest('Team Commitments', 'Finalize sprint deliverable accountability.', 'I will personally take ownership of the API gateway refactor by Wednesday.')">
+            <span class="chip chip--mint">Team Commitment</span>
+            <span>"I will personally take ownership of the API gateway refactor by Wednesday."</span>
+          </button>
+          <button type="button" class="quick" onclick="runQuickTest('Unclear Roles', 'Establish clear task ownership.', 'Nobody was assigned to write the migration test suite, so it was delayed.')">
+            <span class="chip chip--live">Unclear Roles</span>
+            <span>"Nobody was assigned to write the migration test suite, so it was delayed."</span>
+          </button>
+          <button type="button" class="quick" onclick="runQuickTest('Next Steps', 'Lock next milestone calendar.', 'Let\'s schedule the kickoff sync for Monday at 10 AM to finalize the architecture.')">
+            <span class="chip chip--mint">Next Steps</span>
+            <span>"Let's schedule the kickoff sync for Monday at 10 AM to finalize the architecture."</span>
+          </button>
         </div>
       </section>
 
-      <!-- COMPONENT 5: ARCHITECTURE & PRIVACY SHIELD SPECIFICATION -->
-      <section id="architecture-panel" aria-label="Architecture Spec" class="rounded-2xl border border-slate-800/80 bg-slate-900/40 p-5 text-xs text-slate-400 font-mono-app">
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div class="flex items-start gap-2.5">
-            <div class="w-2 h-2 rounded-full bg-emerald-400 mt-1 flex-shrink-0"></div>
-            <div>
-              <span class="text-slate-200 font-bold uppercase tracking-wider block mb-1">Deepgram / Browser Speech</span>
-              <span>Optional Deepgram mode streams microphone audio securely over WebSocket. Without a Deepgram key, supported browsers can use local speech recognition.</span>
-            </div>
-          </div>
-          <div class="flex items-start gap-2.5">
-            <div class="w-2 h-2 rounded-full bg-blue-400 mt-1 flex-shrink-0"></div>
-            <div>
-              <span class="text-slate-200 font-bold uppercase tracking-wider block mb-1">Client-Side PII Scrubbing</span>
-              <span>Credit cards, emails, and phone numbers are redacted in RAM before any text payload reaches the serverless AI gateway.</span>
-            </div>
-          </div>
-          <div class="flex items-start gap-2.5">
-            <div class="w-2 h-2 rounded-full bg-amber-400 mt-1 flex-shrink-0"></div>
-            <div>
-              <span class="text-slate-200 font-bold uppercase tracking-wider block mb-1">Gemini Advisor Engine</span>
-              <span>Each finalized turn is evaluated with the meeting objective and recent conversation to generate a contextual headline, suggested response, next milestone, and rationale.</span>
-            </div>
-          </div>
+      <!-- COMPONENT 5: ARCHITECTURE SUMMARY -->
+      <section id="architecture-panel" aria-label="Architecture Spec" class="card">
+        <div>
+          <h3>Deepgram / Browser Speech</h3>
+          <p>Optional Deepgram mode streams microphone audio securely over WebSocket. Without a Deepgram key, supported browsers can use local speech recognition.</p>
+        </div>
+        <div>
+          <h3>Client-Side PII Scrubbing</h3>
+          <p>Credit cards, emails, and phone numbers are redacted in RAM before any text payload reaches the serverless AI gateway.</p>
+        </div>
+        <div>
+          <h3>Gemini Advisor Engine</h3>
+          <p>Each finalized turn is evaluated with the meeting objective and recent conversation to generate a contextual headline, suggested response, next milestone, and rationale.</p>
         </div>
       </section>
 
     </main>
 
-    <!-- FOOTER -->
-    <footer class="border-t border-slate-800/60 py-4 px-6 mt-6 bg-slate-950/80">
-      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs font-mono-app text-slate-600">
-        <span class="text-slate-400 font-medium">Ghost &middot; Conversational Copilot HUD</span>
-        <span id="footer-clock">--:--:-- UTC</span>
-      </div>
+    <footer class="site-footer">
+      <span>Ghost &middot; Conversational Copilot HUD</span>
+      <span id="footer-clock">--:--:-- UTC</span>
     </footer>
   </div>
 
   <!-- TOAST CONTAINER -->
-  <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 pointer-events-none" aria-live="polite" role="status"></div>
+  <div id="toast-container" aria-live="polite" role="status"></div>
 
-  <div id="session-summary-modal" class="hidden fixed inset-0 z-[80] items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="summary-title">
-    <section class="w-full max-w-xl rounded-xl border border-white/15 bg-slate-900/95 p-6 shadow-2xl shadow-black/50">
-      <div class="flex items-start justify-between gap-4">
-        <div><p class="text-[10px] uppercase tracking-widest font-mono-app text-emerald-400">Session complete</p><h2 id="summary-title" class="mt-1 text-xl font-bold text-white">Meeting brief</h2></div>
-        <button type="button" onclick="closeSummaryModal()" aria-label="Close summary" class="rounded-md border border-slate-700 px-2.5 py-1 text-slate-300 hover:bg-slate-800">×</button>
+  <div id="session-summary-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="summary-title">
+    <section class="card modal">
+      <div class="card-head">
+        <div><p class="label">Session complete</p><h2 id="summary-title">Meeting brief</h2></div>
+        <button id="summary-close-btn" type="button" class="btn btn--small" onclick="closeSummaryModal()" aria-label="Close summary">&times;</button>
       </div>
-      <div class="grid grid-cols-3 gap-3 my-5 text-center">
-        <div class="rounded-lg border border-slate-700/70 bg-slate-950/60 p-3"><span class="block text-[10px] text-slate-500 uppercase">Duration</span><strong id="summary-duration" class="mt-1 block font-mono-app text-lg text-white">00:00</strong></div>
-        <div class="rounded-lg border border-slate-700/70 bg-slate-950/60 p-3"><span class="block text-[10px] text-slate-500 uppercase">Statements</span><strong id="summary-statements" class="mt-1 block font-mono-app text-lg text-white">0</strong></div>
-        <div class="rounded-lg border border-slate-700/70 bg-slate-950/60 p-3"><span class="block text-[10px] text-slate-500 uppercase">Signals</span><strong class="mt-1 block font-mono-app text-lg"><span id="summary-objections" class="text-red-300">0</span><span class="text-slate-600"> / </span><span id="summary-leverage" class="text-emerald-300">0</span></strong></div>
+      <div class="stats">
+        <div><span class="label">Duration</span><strong id="summary-duration">00:00</strong></div>
+        <div><span class="label">Statements</span><strong id="summary-statements">0</strong></div>
+        <div><span class="label">Signals</span><strong title="Objections / leverage"><span id="summary-objections">0</span> / <span id="summary-leverage">0</span></strong></div>
       </div>
-      <div class="border-t border-slate-800 pt-4">
-        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Tactical takeaways</p>
-        <ul id="summary-takeaways" class="mt-2 max-h-36 space-y-1 overflow-y-auto text-sm text-slate-200"></ul>
-      </div>
-      <div class="mt-6 flex flex-wrap justify-end gap-2">
-        <button type="button" onclick="closeSummaryModal()" class="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-300 hover:bg-slate-800">Close</button>
-        <button type="button" onclick="exportSessionReport()" class="rounded-lg border border-emerald-500/50 bg-emerald-950/50 px-4 py-2 text-sm font-bold text-emerald-200 hover:bg-emerald-900/60">Export Markdown</button>
-        <button id="summary-new-session-btn" type="button" onclick="startSessionAfterSummary()" class="hidden rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white hover:bg-blue-500">Start New Session</button>
+      <p class="label">Tactical takeaways</p>
+      <ul id="summary-takeaways"></ul>
+      <div class="modal-actions">
+        <button type="button" class="btn" onclick="closeSummaryModal()">Close</button>
+        <button type="button" class="btn btn--primary" onclick="exportSessionReport()">Export Markdown</button>
+        <button id="summary-new-session-btn" type="button" class="btn btn--ink hidden" onclick="startSessionAfterSummary()">Start New Session</button>
       </div>
     </section>
   </div>
@@ -861,48 +328,20 @@
 // =============================================
 // SECTION 0: ELECTRON IPC WINDOW CONTROLS
 // =============================================
-let ipcRenderer = null;
-try {
-  if (typeof window !== "undefined" && typeof window.require === "function") {
-    const electron = window.require("electron");
-    ipcRenderer = electron.ipcRenderer;
-  }
-} catch (err) {
-  console.warn("Electron IPC not available in standard browser context:", err);
-}
+// Provided by preload.js inside the macOS app; undefined in a normal browser.
+const desktopBridge = window.ghostDesktop || null;
 
 function minimizeHUD() {
-  if (ipcRenderer) {
-    ipcRenderer.send("minimize-hud");
-  } else {
-    console.log("[HUD] minimize-hud action triggered (Electron IPC required)");
-  }
+  if (desktopBridge) desktopBridge.minimize();
 }
 
 function closeHUD() {
-  if (ipcRenderer) {
-    ipcRenderer.send("close-hud");
-  } else {
-    console.log("[HUD] close-hud action triggered (Electron IPC required)");
-  }
+  if (desktopBridge) desktopBridge.close();
 }
 
-window.addEventListener("DOMContentLoaded", () => {
-  document.querySelectorAll(".btn-minimize-hud, #hud-btn-minimize").forEach((btn) => {
-    btn.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      minimizeHUD();
-    });
-  });
-  document.querySelectorAll(".btn-close-hud, #hud-btn-close").forEach((btn) => {
-    btn.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      closeHUD();
-    });
-  });
-});
+function editApiKeys() {
+  if (desktopBridge) desktopBridge.editApiKeys();
+}
 
 // =============================================
 // SECTION 1: GLOBAL APP STATE
@@ -1043,35 +482,24 @@ function sanitizeInboundPayload(text) {
 function showToast(message, type) {
   var container = el("toast-container");
   if (!container) return;
-  var colorMap = {
-    info:    "bg-blue-900/90 border-blue-700/60 text-blue-200",
-    success: "bg-emerald-900/90 border-emerald-700/60 text-emerald-200",
-    error:   "bg-red-900/90 border-red-700/60 text-red-200",
-    warning: "bg-amber-900/90 border-amber-700/60 text-amber-200"
-  };
+  var dotMap = { info: "dot--warn", success: "dot--ok", error: "dot--live", warning: "dot--warn" };
   var toastEl = document.createElement("div");
-  toastEl.className = "pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border text-xs font-semibold font-mono-app shadow-xl backdrop-blur-sm " + (colorMap[type] || colorMap.info);
-  toastEl.style.cssText = "opacity:0;transform:translateX(20px);transition:opacity 0.25s ease,transform 0.25s ease;";
+  toastEl.className = "toast";
   toastEl.setAttribute("role", type === "error" ? "alert" : "status");
-
-  var iconMap = {
-    info:    '<svg class="w-4 h-4 text-blue-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
-    success: '<svg class="w-4 h-4 text-emerald-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>',
-    error:   '<svg class="w-4 h-4 text-red-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
-    warning: '<svg class="w-4 h-4 text-amber-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>'
-  };
-
-  toastEl.innerHTML = (iconMap[type] || iconMap.info) + '<span>' + message + '</span>';
+  var dotEl = document.createElement("i");
+  dotEl.className = "dot " + (dotMap[type] || dotMap.info);
+  var textEl = document.createElement("span");
+  textEl.textContent = message;
+  toastEl.appendChild(dotEl);
+  toastEl.appendChild(textEl);
   container.appendChild(toastEl);
 
   requestAnimationFrame(function() {
-    toastEl.style.opacity = "1";
-    toastEl.style.transform = "translateX(0)";
+    toastEl.classList.add("is-visible");
   });
 
   setTimeout(function() {
-    toastEl.style.opacity = "0";
-    toastEl.style.transform = "translateX(20px)";
+    toastEl.classList.remove("is-visible");
     setTimeout(function() {
       if (toastEl.parentNode) toastEl.parentNode.removeChild(toastEl);
     }, 250);
@@ -1090,23 +518,18 @@ function appendTranscriptEntry(text, wasScrubbed, sourceTag) {
   var ts = String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0")+":"+String(now.getSeconds()).padStart(2,"0");
   
   var row = document.createElement("div");
-  row.className = "transcript-entry flex items-start gap-2 py-1 border-b border-slate-800/40";
+  row.className = "transcript-entry";
   
   var tEl = document.createElement("span");
-  tEl.className = "flex-shrink-0 text-slate-500 text-xs select-none w-14";
+  tEl.className = "time";
   tEl.textContent = ts;
 
   var tagEl = document.createElement("span");
-  if (sourceTag === "DEMO") {
-    tagEl.className = "flex-shrink-0 text-[10px] px-1.5 py-0.2 rounded bg-purple-950/70 text-purple-300 border border-purple-600/40 select-none font-bold";
-    tagEl.textContent = "DEMO";
-  } else {
-    tagEl.className = "flex-shrink-0 text-[10px] px-1.5 py-0.2 rounded bg-blue-950/70 text-blue-300 border border-blue-600/40 select-none font-bold";
-    tagEl.textContent = "LIVE";
-  }
+  tagEl.className = "who";
+  tagEl.textContent = sourceTag === "DEMO" ? "DEMO" : "LIVE";
 
   var bEl = document.createElement("span");
-  bEl.className = "text-slate-200 text-xs leading-relaxed break-words flex-1";
+  bEl.className = "said";
   bEl.textContent = text;
 
   row.appendChild(tEl);
@@ -1115,7 +538,7 @@ function appendTranscriptEntry(text, wasScrubbed, sourceTag) {
 
   if (wasScrubbed) {
     var sh = document.createElement("span");
-    sh.className = "flex-shrink-0 text-emerald-400 text-[10px] px-1.5 py-0.2 rounded bg-emerald-950/60 border border-emerald-600/40 select-none";
+    sh.className = "scrubbed";
     sh.title = "PII scrubbed by RAM Compliance Buffer";
     sh.textContent = "PII-SCRUBBED";
     row.appendChild(sh);
@@ -1137,13 +560,13 @@ function updateSpeechDraft(text, sourceTag) {
   if (empty && empty.parentNode) empty.parentNode.removeChild(empty);
   if (!AppState.speechDraftRow || !AppState.speechDraftRow.parentNode) {
     var row = document.createElement("div");
-    row.className = "transcript-entry flex items-start gap-2 py-1 border-b border-slate-800/40 opacity-70";
+    row.className = "transcript-entry is-draft";
     row.dataset.speechDraft = "true";
     var tag = document.createElement("span");
-    tag.className = "flex-shrink-0 text-[10px] px-1.5 py-0.2 rounded bg-amber-950/70 text-amber-300 border border-amber-600/40 select-none font-bold";
+    tag.className = "who";
     tag.textContent = "DRAFT";
     var body = document.createElement("span");
-    body.className = "text-slate-200 text-xs leading-relaxed break-words flex-1";
+    body.className = "said";
     row.appendChild(tag);
     row.appendChild(body);
     area.appendChild(row);
@@ -1227,8 +650,7 @@ function clearTranscript(showNotification) {
   if (existingEmpty && existingEmpty.parentNode) existingEmpty.parentNode.removeChild(existingEmpty);
   var es = document.createElement("div");
   es.id = "transcript-empty-state";
-  es.className = "flex flex-col items-center justify-center h-full text-center py-12";
-  es.innerHTML = '<svg class="w-8 h-8 text-slate-700 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg><p class="text-slate-500 font-medium">Awaiting live speech or demo input.</p><p class="text-slate-600 text-[11px] mt-1">Activate session above or click any Real-World Scenario below.</p>';
+  es.innerHTML = '<p>Awaiting live speech or demo input.</p><p class="note">Activate a session or click any Real-World Scenario below.</p>';
   sa.appendChild(es);
   var ce = el("transcript-count");
   if (ce) ce.textContent = "0 entries";
@@ -1253,32 +675,55 @@ function updateHUDApiStatus(state, label) {
   var dot = el("hud-api-dot"); var lbl = el("hud-api-label");
   if (!dot || !lbl) return;
   var cm = {
-    active: "bg-emerald-500",
-    objection: "bg-red-500",
-    leverage: "bg-emerald-500",
-    pending: "bg-amber-400",
-    standby: "bg-slate-700",
-    demo: "bg-purple-400",
-    error: "bg-red-600"
+    active: "dot--ok",
+    objection: "dot--live",
+    leverage: "dot--ok",
+    pending: "dot--warn",
+    accumulating: "dot--warn",
+    error: "dot--live"
   };
-  dot.className = "w-1.5 h-1.5 rounded-full transition-all duration-300 " + (cm[state] || cm.standby);
+  dot.className = "dot " + (cm[state] || "");
   lbl.textContent = label || "MODE: Standby";
   var liveState = el("hud-live-state");
   var liveDot = el("hud-live-dot");
   if (liveState && AppState.isListening) {
     var signal = state === "accumulating" ? "Listening / Accumulating..." : state === "pending" ? "Advisor thinking..." : state === "error" ? "Using local advisor" : state === "objection" ? "Objection" : (state === "leverage" ? "Leverage" : "Listening");
     liveState.textContent = signal;
-    if (liveDot) liveDot.className = "w-2 h-2 rounded-full " + (state === "accumulating" ? "bg-cyan-300 animate-pulse" : state === "pending" ? "bg-amber-300 animate-pulse" : state === "error" ? "bg-amber-400" : state === "objection" ? "bg-red-400 animate-pulse" : state === "leverage" ? "bg-emerald-300 animate-pulse" : "bg-emerald-400 animate-pulse");
+    if (liveDot) liveDot.className = "dot dot--pulse " + (state === "accumulating" || state === "pending" || state === "error" ? "dot--warn" : state === "objection" ? "dot--live" : "dot--ok");
   }
+}
+
+// data-state drives every colour change on the counter-script card (see ghost.css).
+function setHUDState(state) {
+  var hud = el("hud-card");
+  if (!hud) return;
+  hud.dataset.state = state;
+  hud.classList.toggle("hud-alert-objection", state === "objection");
+  hud.classList.toggle("hud-alert-leverage", state === "leverage");
+}
+
+// Bring a new cue into view when the card is clipped (macOS window) or off-screen (website).
+function revealHUD() {
+  var hud = el("hud-card");
+  if (!hud) return;
+  var box = hud.getBoundingClientRect();
+  var offScreen = box.bottom < 160 || box.top > window.innerHeight - 160;
+  if (desktopBridge) hud.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  else if (offScreen) hud.scrollIntoView({ block: "start", behavior: "smooth" });
+}
+
+function toggleHudDetails() {
+  var hud = el("hud-card"); var btn = el("hud-more-btn");
+  if (!hud || !btn) return;
+  var expanded = hud.classList.toggle("is-expanded");
+  btn.setAttribute("aria-expanded", String(expanded));
+  btn.textContent = expanded ? "Less" : "More";
+  revealHUD();
 }
 
 function setHUDAccumulating() {
   AppState.lastRequestId++;
-  var hud = el("hud-card");
-  if (hud) {
-    hud.classList.remove("hud-alert-objection", "hud-alert-leverage");
-    hud.classList.add("hud-idle-border");
-  }
+  setHUDState("listening");
   var badge = el("hud-badge-container");
   if (badge) { badge.classList.add("hidden"); badge.textContent = ""; }
   var thinking = el("hud-advisor-thinking");
@@ -1287,12 +732,10 @@ function setHUDAccumulating() {
   if (guidance) guidance.classList.add("hidden");
   var status = el("hud-status-label");
   if (status) {
-    status.className = "text-xs font-bold text-cyan-300 uppercase tracking-widest mb-2 transition-all duration-300";
     status.textContent = "Listening / Accumulating...";
   }
   var headline = el("hud-nudge-text");
   if (headline) {
-    headline.className = "text-2xl font-black text-slate-400 leading-snug transition-all duration-300";
     headline.textContent = "Listening...";
   }
   var listenLabel = el("console-listen-label");
@@ -1308,23 +751,17 @@ function updateHUDTimestamp() {
 }
 
 function setHUDThinking() {
-  var hud = el("hud-card");
-  if (hud) {
-    hud.classList.remove("hud-alert-objection", "hud-alert-leverage");
-    hud.classList.add("hud-idle-border");
-  }
+  setHUDState("thinking");
   var badge = el("hud-badge-container");
   if (badge) { badge.classList.add("hidden"); badge.textContent = ""; }
   var thinking = el("hud-advisor-thinking");
   if (thinking) thinking.classList.remove("hidden");
   var status = el("hud-status-label");
   if (status) {
-    status.className = "text-xs font-bold text-amber-300 uppercase tracking-widest mb-2 transition-all duration-300";
     status.textContent = "Advisor thinking...";
   }
   var headline = el("hud-nudge-text");
   if (headline) {
-    headline.className = "text-2xl font-black text-slate-300 leading-snug transition-all duration-300";
     headline.textContent = "Analyzing turn";
   }
   var box = el("hud-explanation-box");
@@ -1335,8 +772,7 @@ function setHUDThinking() {
 function setHUDIdle(headline, guidance, provider) {
   var hc = el("hud-card"); if (!hc) return;
   recordSessionClassification("IDLE", headline || "");
-  hc.classList.remove("hud-alert-objection","hud-alert-leverage");
-  hc.classList.add("hud-idle-border");
+  setHUDState("idle");
   var bw = el("hud-badge-container"); if (bw) { bw.classList.add("hidden"); bw.innerHTML = ""; }
   setHUDSignalText("IDLE", headline);
   renderAdvisorGuidance(guidance, "IDLE");
@@ -1347,16 +783,15 @@ function setHUDObjection(headline, guidance, provider) {
   var hc = el("hud-card"); if (!hc) return;
   headline = normalizeNudge(headline);
   recordSessionClassification("OBJECTION", headline);
-  hc.classList.remove("hud-idle-border","hud-alert-leverage");
-  hc.classList.add("hud-alert-objection");
+  setHUDState("objection");
   
   var bw = el("hud-badge-container");
   if (bw) {
     bw.classList.remove("hidden");
     bw.innerHTML = "";
     var nb = document.createElement("span");
-    nb.className = "badge-pop inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black tracking-widest uppercase bg-red-950/80 border border-red-500 text-red-300 shadow-lg shadow-red-900/30";
-    nb.innerHTML = '<span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span> OBJECTION';
+    nb.className = "chip chip--live badge-pop";
+    nb.textContent = "OBJECTION";
     bw.appendChild(nb);
   }
   setHUDSignalText("OBJECTION", headline);
@@ -1369,16 +804,15 @@ function setHUDLeverage(headline, guidance, provider) {
   var hc = el("hud-card"); if (!hc) return;
   headline = normalizeNudge(headline);
   recordSessionClassification("LEVERAGE", headline);
-  hc.classList.remove("hud-idle-border","hud-alert-objection");
-  hc.classList.add("hud-alert-leverage");
+  setHUDState("leverage");
 
   var bw = el("hud-badge-container");
   if (bw) {
     bw.classList.remove("hidden");
     bw.innerHTML = "";
     var nb = document.createElement("span");
-    nb.className = "badge-pop inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black tracking-widest uppercase bg-emerald-950/80 border border-emerald-500 text-emerald-300 shadow-lg shadow-emerald-900/30";
-    nb.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> LEVERAGE';
+    nb.className = "chip chip--sun badge-pop";
+    nb.textContent = "LEVERAGE";
     bw.appendChild(nb);
   }
   setHUDSignalText("LEVERAGE", headline);
@@ -1392,13 +826,11 @@ function setHUDSignalText(status, headline) {
   if (thinking) thinking.classList.add("hidden");
   var label = el("hud-status-label");
   var nudge = el("hud-nudge-text");
-  var tone = status === "OBJECTION" ? "red" : status === "LEVERAGE" ? "emerald" : "slate";
   if (label) {
-    label.className = "text-xs font-bold text-" + tone + "-400 uppercase tracking-widest mb-2 transition-all duration-300";
-    label.textContent = status;
+    label.textContent = status === "OBJECTION" ? "Objection • Counter-script" : status === "LEVERAGE" ? "Leverage • Counter-script" : "Neutral • Counter-script";
   }
   if (nudge) {
-    nudge.className = "text-3xl font-black text-" + tone + "-300 leading-snug transition-all duration-300 nudge-appear";
+    nudge.className = "nudge-appear";
     nudge.textContent = headline;
   }
 }
@@ -1412,19 +844,17 @@ function renderAdvisorGuidance(guidance, status) {
   if (action) action.textContent = guidance.suggestedResponse;
   if (next) next.textContent = guidance.nextSteps;
   if (rationale) rationale.textContent = guidance.tacticalRationale;
-  var signalClass = status === "OBJECTION" ? "border-red-800/50 bg-red-950/30" : status === "LEVERAGE" ? "border-emerald-800/50 bg-emerald-950/30" : "border-slate-700/60 bg-slate-800/70";
-  box.className = "mt-3 max-w-md w-full px-4 py-3 rounded-xl border text-xs text-left nudge-appear " + signalClass;
-  box.classList.remove("hidden");
+  box.className = "nudge-appear";
+  revealHUD();
 }
 
 function resetHUDToStandby() {
   var hc = el("hud-card"); if (!hc) return;
-  hc.classList.remove("hud-alert-objection","hud-alert-leverage");
-  hc.classList.add("hud-idle-border");
+  setHUDState("standby");
   var bw = el("hud-badge-container"); if (bw) { bw.classList.add("hidden"); bw.innerHTML = ""; }
-  var sl = el("hud-status-label"); if (sl) { sl.className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-2 transition-all duration-300"; sl.textContent="Awaiting Tactical Signal"; }
-  var nt = el("hud-nudge-text"); if (nt) { nt.className="text-3xl font-black text-slate-600 leading-snug transition-all duration-300"; nt.textContent="— —"; }
-  var st = el("hud-sub-text"); if (st) { st.className="mt-2 text-xs text-slate-600 font-mono-app max-w-md"; st.textContent="AI copilot will surface real-time actionable cues in your peripheral vision."; }
+  var sl = el("hud-status-label"); if (sl) { sl.textContent="Awaiting Tactical Signal"; }
+  var nt = el("hud-nudge-text"); if (nt) { nt.className=""; nt.textContent="— —"; }
+  var st = el("hud-sub-text"); if (st) { st.textContent="AI copilot will surface real-time actionable cues in your peripheral vision."; }
   var eb = el("hud-explanation-box"); if (eb) eb.classList.add("hidden");
   var lu = el("hud-last-update"); if (lu) lu.textContent="—";
   updateHUDApiStatus("standby","MODE: Standby");
@@ -1459,6 +889,9 @@ function resetDemoToStandby() {
 function selectAndRunScenario(scenarioId) {
   var sc = DEMO_SCENARIOS[scenarioId];
   if (!sc) return;
+  // Log any statement still in the silence buffer first, so it cannot replace this scenario later.
+  if (AppState.speechBuffer) finalizeSpeechBuffer();
+  AppState.lastRequestId++;
 
   for (var s = 1; s <= 5; s++) {
     var card = el("scenario-card-" + s);
@@ -1516,6 +949,11 @@ function runQuickTest(testName, objective, statement) {
   var oi = el("objective-input"); if (oi) oi.value = objective;
   var od = el("hud-objective-display"); if (od) od.textContent = objective;
 
+  ingestTranscript(statement, "DEMO");
+}
+
+// Quick triggers keep the user's own objective and only supply the statement.
+function runTrigger(statement) {
   ingestTranscript(statement, "DEMO");
 }
 
@@ -1708,6 +1146,8 @@ function classifyBusinessSignal(statement) {
 // SECTION 12: BROWSER SPEECH RECOGNITION ENGINE
 // =============================================
 function buildSpeechRecognitionEngine() {
+  // Electron exposes this API but has no speech service behind it, so it would never hear anything.
+  if (desktopBridge) return null;
   var SRAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SRAPI) return null;
   var recognition;
@@ -1751,6 +1191,8 @@ function buildSpeechRecognitionEngine() {
     if (et === "no-speech") return;
     if (et === "audio-capture" || et === "not-allowed" || et === "service-not-allowed") {
       enterSimulationMode("Microphone permission or capture is unavailable.");
+    } else if (et === "network") {
+      enterSimulationMode("Browser speech recognition is unavailable.");
     }
   };
 
@@ -1774,6 +1216,26 @@ function validateSessionInputs() {
   return null;
 }
 
+function setHeaderApiStatus(dotClass, text) {
+  var dot = el("header-api-dot"); var label = el("header-api-text");
+  if (dot) dot.className = "dot " + dotClass;
+  if (label) label.textContent = text;
+}
+
+function setSessionStatus(state) {
+  var live = state === "LIVE"; var simulated = state === "SIMULATION";
+  var tone = live ? "dot--live dot--pulse" : simulated ? "dot--warn" : "";
+  var dot = el("header-status-dot"); var text = el("header-status-text");
+  if (dot) dot.className = "dot " + tone;
+  if (text) text.textContent = state;
+  var line = el("objective-session-status"); var lineDot = el("objective-session-dot");
+  if (line) line.classList.toggle("is-live", live);
+  if (lineDot) lineDot.className = "dot " + (live ? "dot--ok" : simulated ? "dot--warn" : "");
+  var tag = el("transcript-live-text");
+  if (tag) tag.textContent = live ? "LIVE" : simulated ? "SIMULATION" : "STANDBY";
+  updateSessionClock();
+}
+
 async function loadSecureEnvStatus() {
   var statusText = el("secure-api-status");
   var detail = el("secure-api-status-detail");
@@ -1786,15 +1248,20 @@ async function loadSecureEnvStatus() {
     if (status.geminiConfigured && status.deepgramConfigured) {
       if (statusText) statusText.textContent = "API Connected (Secure Env)";
       if (detail) detail.textContent = "Gemini and Deepgram keys are loaded server-side.";
-      if (dot) dot.className = "h-2.5 w-2.5 rounded-full bg-emerald-400";
+      if (dot) dot.className = "dot dot--ok";
+      setHeaderApiStatus("dot--ok", "CONNECTED");
     } else if (status.geminiConfigured || status.deepgramConfigured) {
       if (statusText) statusText.textContent = "API Partially Connected (Secure Env)";
-      if (detail) detail.textContent = (status.gemini ? "Gemini ready" : "Gemini key missing") + " · " + (status.deepgram ? "Deepgram ready" : "Deepgram key missing");
-      if (dot) dot.className = "h-2.5 w-2.5 rounded-full bg-amber-400";
+      if (detail) detail.textContent = (status.geminiConfigured ? "Gemini ready" : "Gemini key missing") + " · " + (status.deepgramConfigured ? "Deepgram ready" : "Deepgram key missing");
+      if (dot) dot.className = "dot dot--warn";
+      setHeaderApiStatus("dot--warn", "PARTIAL");
     } else {
       if (statusText) statusText.textContent = "API Not Configured";
-      if (detail) detail.textContent = "Add provider keys to the server .env file, then restart the local server.";
-      if (dot) dot.className = "h-2.5 w-2.5 rounded-full bg-red-400";
+      if (detail) detail.textContent = desktopBridge
+        ? "Scenarios and text input work offline. Add keys for live transcription and Gemini advice."
+        : "Add provider keys to the server .env file, then restart the local server.";
+      if (dot) dot.className = "dot dot--live";
+      setHeaderApiStatus("", "OFFLINE MODE");
     }
     return AppState.secureEnvStatus;
   } catch (error) {
@@ -1802,7 +1269,8 @@ async function loadSecureEnvStatus() {
     AppState.secureEnvStatus = { gemini: false, deepgram: false };
     if (statusText) statusText.textContent = "Secure API Server Unavailable";
     if (detail) detail.textContent = "Start the local Ghost server to load server-side provider configuration.";
-    if (dot) dot.className = "h-2.5 w-2.5 rounded-full bg-red-400";
+    if (dot) dot.className = "dot dot--live";
+    setHeaderApiStatus("dot--live", "NO SERVER");
     return AppState.secureEnvStatus;
   }
 }
@@ -1813,7 +1281,7 @@ async function startConfiguredSpeechCapture() {
   if (secureStatus.deepgram) {
     startDeepgramStream();
   } else {
-    startBrowserSpeech("Deepgram is not configured in the server environment.");
+    startBrowserSpeech(desktopBridge ? "Live transcription needs a Deepgram key." : "Deepgram is not configured in the server environment.");
   }
 }
 
@@ -1906,10 +1374,7 @@ function enterSimulationMode(reason) {
   stopAudioRuntime();
   document.body.classList.remove("session-live");
   setMicrophoneStatus("Text / scenarios", false);
-  var statusDot = el("header-status-dot");
-  var statusText = el("header-status-text");
-  if (statusDot) statusDot.className = "w-2 h-2 rounded-full bg-amber-400";
-  if (statusText) statusText.textContent = "SIMULATION";
+  setSessionStatus("SIMULATION");
   var listenLabel = el("console-listen-label");
   if (listenLabel) listenLabel.textContent = "Text and offline scenarios ready";
   var liveControls = el("hud-live-controls");
@@ -1917,7 +1382,7 @@ function enterSimulationMode(reason) {
   var hudState = el("hud-live-state");
   var hudDot = el("hud-live-dot");
   if (hudState) hudState.textContent = "Simulation";
-  if (hudDot) hudDot.className = "w-2 h-2 rounded-full bg-amber-400";
+  if (hudDot) hudDot.className = "dot dot--warn";
   updateHUDApiStatus("active", "MODE: Simulation");
   showToast((reason || "Microphone unavailable.") + " Text simulation and offline scenarios are ready.", "info");
 }
@@ -2005,8 +1470,13 @@ function formatDuration(milliseconds) {
 }
 
 function updateSessionClock() {
-  if (!AppState.sessionStartedAt) return;
+  var line = el("objective-session-text");
+  if (!AppState.sessionStartedAt) {
+    if (line) line.textContent = "Standby";
+    return;
+  }
   var elapsed = formatDuration(Date.now() - AppState.sessionStartedAt);
+  if (line) line.textContent = (AppState.captureMode === "simulation" ? "Simulation" : "Live session") + " • " + elapsed;
   var liveElapsed = el("hud-live-elapsed");
   if (liveElapsed) liveElapsed.textContent = elapsed;
 }
@@ -2028,18 +1498,16 @@ function activateSession() {
   if (btn) { btn.setAttribute("aria-pressed", "true"); btn.setAttribute("aria-label", "Terminate session"); }
   if (idle) idle.classList.add("hidden");
   if (active) active.classList.remove("hidden");
-  var statusDot = el("header-status-dot"); var statusText = el("header-status-text");
-  if (statusDot) statusDot.className = "w-2 h-2 rounded-full bg-red-500 animate-pulse";
-  if (statusText) statusText.textContent = "TRACKING";
+  setSessionStatus("LIVE");
   var hudDot = el("hud-live-dot"); var hudState = el("hud-live-state");
-  if (hudDot) hudDot.className = "w-2 h-2 rounded-full bg-emerald-400 animate-pulse";
+  if (hudDot) hudDot.className = "dot dot--ok dot--pulse";
   if (hudState) hudState.textContent = "Listening";
   var liveControls = el("hud-live-controls");
   if (liveControls) liveControls.classList.remove("hidden");
   var sessionButton = el("session-toggle-btn");
-  if (sessionButton) sessionButton.className = "relative flex-1 min-w-[200px] h-14 rounded-2xl font-bold text-sm sm:text-base tracking-widest uppercase bg-gradient-to-r from-red-700 to-red-600 text-white border border-red-500/40 session-active cursor-pointer";
+  if (sessionButton) sessionButton.className = "btn btn--live session-active";
   var activeModel = el("active-model-display");
-  if (activeModel) activeModel.textContent = "AI: Gemini 1.5 Flash";
+  if (activeModel) activeModel.textContent = "AI: Gemini Flash";
   var objectiveDisplay = el("hud-objective-display");
   if (objectiveDisplay) objectiveDisplay.textContent = AppState.objective;
   var listenLabel = el("console-listen-label");
@@ -2063,16 +1531,14 @@ function stopSessionCapture() {
   if (idle) idle.classList.remove("hidden");
   if (active) active.classList.add("hidden");
   var btn = el("session-toggle-btn");
-  if (btn) { btn.setAttribute("aria-pressed", "false"); btn.setAttribute("aria-label", "Start session"); }
-  var statusDot = el("header-status-dot"); var statusText = el("header-status-text");
-  if (statusDot) statusDot.className = "w-2 h-2 rounded-full bg-slate-600";
-  if (statusText) statusText.textContent = "IDLE";
+  if (btn) { btn.setAttribute("aria-pressed", "false"); btn.setAttribute("aria-label", "Start session"); btn.className = "btn btn--primary"; }
+  setSessionStatus("IDLE");
   var liveControls = el("hud-live-controls");
   if (liveControls) liveControls.classList.add("hidden");
   var listenLabel = el("console-listen-label");
   var listenDot = el("console-listen-dot");
   if (listenLabel) listenLabel.textContent = "Microphone standby";
-  if (listenDot) listenDot.className = "w-2 h-2 rounded-full bg-slate-700";
+  if (listenDot) listenDot.className = "dot";
 }
 
 function endSessionWithSummary(startNew) {
@@ -2101,9 +1567,8 @@ function showSessionSummary(duration) {
     });
     (unique.length ? unique : ["No tactical signals were recorded."]).forEach(function(takeaway) {
       var item = document.createElement("li");
-      item.className = "flex items-center gap-2";
       var marker = document.createElement("span");
-      marker.className = "h-1.5 w-1.5 rounded-full bg-emerald-400";
+      marker.className = "dot dot--ok";
       item.appendChild(marker);
       item.appendChild(document.createTextNode(takeaway));
       list.appendChild(item);
@@ -2112,12 +1577,14 @@ function showSessionSummary(duration) {
   var freshButton = el("summary-new-session-btn");
   if (freshButton) freshButton.classList.toggle("hidden", !AppState.pendingFreshSession);
   var modal = el("session-summary-modal");
-  if (modal) { modal.classList.remove("hidden"); modal.classList.add("flex"); }
+  if (modal) modal.classList.remove("hidden");
+  if (el("summary-close-btn")) el("summary-close-btn").focus();
 }
 
 function closeSummaryModal() {
   var modal = el("session-summary-modal");
-  if (modal) { modal.classList.add("hidden"); modal.classList.remove("flex"); }
+  if (modal) modal.classList.add("hidden");
+  if (el("session-toggle-btn")) el("session-toggle-btn").focus();
   AppState.pendingFreshSession = false;
 }
 
@@ -2225,15 +1692,36 @@ function checkBrowserCompatibility() {
 }
 
 // =============================================
-// SECTION 18: BOOTSTRAP INITIALIZATION
+// SECTION 18: KEYBOARD ACCESS
+// =============================================
+function initKeyboardAccess() {
+  document.querySelectorAll(".scenario").forEach(function(card) {
+    card.addEventListener("keydown", function(event) {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      card.click();
+    });
+  });
+  document.addEventListener("keydown", function(event) {
+    if (event.key !== "Escape") return;
+    var modal = el("session-summary-modal");
+    if (modal && !modal.classList.contains("hidden")) closeSummaryModal();
+    else closeHUD();
+  });
+}
+
+// =============================================
+// SECTION 19: BOOTSTRAP INITIALIZATION
 // =============================================
 document.addEventListener("DOMContentLoaded", function() {
   startClockEngine();
   initObjectiveSync();
   loadSecureEnvStatus();
   checkBrowserCompatibility();
+  initKeyboardAccess();
+  if (desktopBridge) desktopBridge.onApiKeysChanged(loadSecureEnvStatus);
   console.info("%c[Ghost] Conversational Copilot HUD\n%cRAM Compliance Buffer: ACTIVE | Real-World Scenarios: LOADED | Advisor: Gemini API","color:#10b981;font-weight:bold;font-size:13px;","color:#64748b;font-size:11px;");
-  showToast("Ghost ready. Try the Real-World Scenarios below or activate live mic.", "info");
+  if (!desktopBridge) showToast("Ghost ready. Try the Real-World Scenarios below or activate live mic.", "info");
 });
   </script>
 </body>

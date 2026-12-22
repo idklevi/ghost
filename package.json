@@ -4,10 +4,71 @@
   "description": "Ghost — Floating Conversational Copilot HUD for real-time meeting intelligence",
   "main": "main.js",
   "scripts": {
-    "start": "concurrently \".venv/bin/python run_server.py\" \"electron .\""
+    "start": "concurrently \".venv/bin/python run_server.py\" \"electron .\"",
+    "dist:mac": "electron-builder --mac dmg --universal --publish never"
   },
   "devDependencies": {
     "concurrently": "^10.0.6",
-    "electron": "^33.2.1"
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "productName": "Ghost HUD",
+  "author": "idklevi",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/idklevi/ghost.git"
+  },
+  "build": {
+    "appId": "com.ghosthud.app",
+    "productName": "Ghost HUD",
+    "copyright": "Copyright © 2026 idklevi",
+    "files": [
+      "main.js",
+      "preload.js",
+      "desktop/server.js",
+      "index.html",
+      "assets/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.icns",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Ghost HUD listens to your meeting to transcribe it and suggest responses."
+      },
+      "electronLanguages": [
+        "en"
+      ]
+    },
+    "dmg": {
+      "title": "Ghost HUD ${version}",
+      "artifactName": "Ghost-HUD-${version}-${arch}.dmg",
+      "window": {
+        "width": 540,
+        "height": 380
+      },
+      "contents": [
+        {
+          "x": 140,
+          "y": 180
+        },
+        {
+          "x": 400,
+          "y": 180,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
+    }
+  },
+  "dependencies": {
+    "ws": "^8.23.4"
   }
 }

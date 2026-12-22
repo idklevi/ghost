@@ -11,7 +11,8 @@ from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parent
 PORT = int(os.environ.get("PORT", "8080"))
-GEMINI_MODEL = "gemini-1.5-flash"
+# gemini-1.5-flash was shut down in September 2025. Override with GEMINI_MODEL in .env.
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 DEEPGRAM_LISTEN_URL = "wss://api.deepgram.com/v1/listen"
 DEEPGRAM_OPTIONS = {
     "smart_format": "true",
@@ -44,7 +45,7 @@ async def gemini_generate(request):
         return web.json_response({"error": "Request body must be valid JSON."}, status=400)
 
     upstream_url = "https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent?{}".format(
-        GEMINI_MODEL, urlencode({"key": api_key})
+        os.environ.get("GEMINI_MODEL", "").strip() or DEFAULT_GEMINI_MODEL, urlencode({"key": api_key})
     )
     try:
         async with request.app["http"].post(upstream_url, json=body) as upstream:
